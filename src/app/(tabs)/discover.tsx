@@ -15,6 +15,8 @@ import { SafetySheets } from '@/features/discover/SafetySheets';
 import { SwipeDeck } from '@/features/discover/SwipeDeck';
 import { useDiscover } from '@/features/discover/useDiscover';
 import { useMyProfile } from '@/features/profile/useMyProfile';
+import { PushPrompt } from '@/features/social/PushPrompt';
+import { QUOTA_TEXT, studyTogether as sendStudyRequest } from '@/features/social/studyTogether';
 import type { DiscoverCard } from '@/lib/firebase';
 import { fonts, gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
@@ -40,10 +42,21 @@ export default function Discover() {
   const learnOptions = profile?.weak ?? [];
   const filterCount = activeFilterCount(d.filters);
 
-  function studyTogether(card: DiscoverCard) {
-    // Study requests arrive in phase 4; until then the card simply moves on.
+  const [pushAsk, setPushAsk] = useState<{ n: number; name?: string }>({ n: 0 });
+
+  async function studyTogether(card: DiscoverCard) {
     d.removeCard(card.uid);
-    setNotice(`Study requests open in the next update. ${card.firstName} will still be here.`);
+    const res = await sendStudyRequest(card.uid);
+    if (res.kind === 'matched') {
+      router.push({ pathname: '/match/[id]', params: { id: res.matchId } });
+    } else if (res.kind === 'sent') {
+      setNotice(`Request sent. We’ll let you know if ${card.firstName} wants to study too.`);
+      setPushAsk((p) => ({ n: p.n + 1, name: card.firstName }));
+    } else if (res.kind === 'quota') {
+      setNotice(QUOTA_TEXT);
+    } else {
+      setNotice('Couldn’t send that request. Check your connection and try again.');
+    }
   }
 
   return (
@@ -170,6 +183,7 @@ export default function Discover() {
           d.setFilters(f);
         }}
       />
+      <PushPrompt trigger={pushAsk.n} name={pushAsk.name} />
       <SafetySheets
         person={menuFor}
         onClose={() => setMenuFor(null)}

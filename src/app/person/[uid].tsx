@@ -9,6 +9,9 @@ import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { cardStore, schoolLine } from '@/features/discover/cardStore';
 import { SafetySheets } from '@/features/discover/SafetySheets';
+import { PushPrompt } from '@/features/social/PushPrompt';
+import { QUOTA_TEXT, studyTogether } from '@/features/social/studyTogether';
+import { callables } from '@/lib/firebase';
 import { fonts, gutter, minTouch, palette, radius, type as typeScale, useTheme } from '@/theme';
 
 /** Full profile of someone from Discover (design: "Leo's profile"). */
@@ -16,11 +19,58 @@ export default function Person() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { uid } = useLocalSearchParams<{ uid: string }>();
+  const { uid, mode } = useLocalSearchParams<{ uid: string; mode?: 'request' }>();
   const card = uid ? cardStore.get(uid) : undefined;
   const [page, setPage] = useState(0);
   const [safety, setSafety] = useState<'block' | 'report' | null>(null);
-  const [requestNote, setRequestNote] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [pushAsk, setPushAsk] = useState(0);
+  const fromRequest = mode === 'request';
+
+  async function onStudyTogether() {
+    if (!card || busy) return;
+    setBusy(true);
+    setNote(null);
+    if (fromRequest) {
+      try {
+        const { data } = await callables.respondToRequest()({ from: card.uid, accept: true });
+        cardStore.remove(card.uid);
+        if (data.matchId) router.replace({ pathname: '/match/[id]', params: { id: data.matchId } });
+      } catch {
+        setNote('Couldn’t accept right now. Try again.');
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    const res = await studyTogether(card.uid);
+    setBusy(false);
+    if (res.kind === 'matched') {
+      cardStore.remove(card.uid);
+      router.replace({ pathname: '/match/[id]', params: { id: res.matchId } });
+    } else if (res.kind === 'sent') {
+      cardStore.remove(card.uid);
+      setNote(`Request sent. We’ll let you know if ${card.firstName} wants to study too.`);
+      setPushAsk((n) => n + 1);
+    } else {
+      setNote(res.kind === 'quota' ? QUOTA_TEXT : 'Couldn’t send that request. Try again.');
+    }
+  }
+
+  async function onDecline() {
+    if (!card || busy) return;
+    setBusy(true);
+    try {
+      await callables.respondToRequest()({ from: card.uid, accept: false });
+      cardStore.remove(card.uid);
+      router.back();
+    } catch {
+      setNote('Couldn’t do that right now. Try again.');
+      setBusy(false);
+    }
+  }
+  const sent = note?.startsWith('Request sent') ?? false;
 
   if (!card) {
     return (
@@ -137,19 +187,41 @@ export default function Person() {
       </ScrollView>
 
       <View style={[styles.cta, { paddingBottom: insets.bottom + 12, backgroundColor: colors.background }]}>
-        {requestNote ? (
+        {note ? (
           <Text accessibilityLiveRegion="polite" style={[typeScale.caption, styles.note, { color: colors.textSecondary }]}>
-            Study requests open in the next update.
+            {note}
           </Text>
         ) : null}
-        <Button label="Study together" variant="brand" onPress={() => setRequestNote(true)} />
+        <View style={styles.ctaRow}>
+          {fromRequest ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Not now"
+              onPress={onDecline}
+              disabled={busy}
+              style={[styles.decline, { borderColor: colors.border }]}>
+              <Text style={[typeScale.button, { color: colors.text }]}>Not now</Text>
+            </PressableScale>
+          ) : null}
+          <Button
+            label={busy ? 'One moment…' : sent ? 'Request sent' : 'Study together'}
+            variant="brand"
+            disabled={busy || sent}
+            style={styles.ctaMain}
+            onPress={onStudyTogether}
+          />
+        </View>
       </View>
 
+      <PushPrompt trigger={pushAsk} name={card.firstName} />
       <SafetySheets
         person={safety ? card : null}
         start={safety ?? 'menu'}
         onClose={() => setSafety(null)}
-        onRemoved={() => router.back()}
+        onRemoved={() => {
+          cardStore.remove(card.uid);
+          router.back();
+        }}
       />
     </View>
   );
@@ -198,5 +270,8 @@ const styles = StyleSheet.create({
   safety: { flexDirection: 'row', gap: 12, borderTopWidth: 1, paddingTop: 16 },
   safetyButton: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: minTouch, paddingHorizontal: 8 },
   note: { textAlign: 'center', marginBottom: 8 },
+  ctaRow: { flexDirection: 'row', gap: 10 },
+  ctaMain: { flex: 1 },
+  decline: { minHeight: 56, paddingHorizontal: 18, borderRadius: radius.button, borderWidth: 1.5, justifyContent: 'center' },
   cta: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: gutter, paddingTop: 12 },
 });

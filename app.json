@@ -10,7 +10,15 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.studybuddy",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "entitlements": {
+        "aps-environment": "production"
+      },
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "remote-notification"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -22,9 +30,14 @@
       "predictiveBackGestureEnabled": false,
       "package": "app.studybuddy",
       "blockedPermissions": [
-        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_BACKGROUND_LOCATION",
-        "android.permission.RECORD_AUDIO"
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.READ_CALENDAR",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.WRITE_CALENDAR"
+      ],
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -77,6 +90,15 @@
           "isIosReducedAccuracyByDefault": true,
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false
+        }
+      ],
+      "@react-native-firebase/messaging",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": false,
+          "writeOnlyCalendarPermission": false,
+          "remindersPermission": false
         }
       ]
     ],

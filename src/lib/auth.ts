@@ -3,6 +3,7 @@ import { doc, getDoc } from '@react-native-firebase/firestore';
 
 import { auth, callables, db, initAppCheck } from './firebase';
 import { getAccessToken, signInWithLogto, signOutOfLogto, type LogtoProvider } from './logto';
+import { disablePushForThisDevice } from './push';
 
 export type Provider = LogtoProvider;
 export { SignInCancelled } from './logto';
@@ -45,6 +46,7 @@ export async function restoreSession(): Promise<'signedOut' | 'onboarding' | 're
 }
 
 export async function signOut() {
+  if (auth().currentUser) await disablePushForThisDevice();
   await signOutOfLogto();
   if (auth().currentUser) await firebaseSignOut(auth());
 }

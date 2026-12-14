@@ -54,6 +54,15 @@ These are one-time steps in the Google Cloud console for the same project:
 
 Budget check: Discover reads roughly 100 to 250 documents per refresh, so the free 50,000 reads a day covers a few hundred refreshes. The €1 budget alert will tell you long before it matters.
 
+### Requests, chat and notifications (phase 4)
+
+1. **Indexes**: `firebase deploy --only firestore` adds two more indexes (your chats list and incoming requests). Wait until they show "Enabled" in the console.
+2. **New functions**: the same deploy command ships `sendRequest`, `listRequests`, `revealRequest`, `respondToRequest`, `sendMessage`, `proposeSession`, `answerSession`, `registerPushToken`, `removePushToken` and the `onBlock` Firestore trigger. The first deploy of a Firestore trigger may ask to enable Eventarc; say yes.
+3. **iOS push (APNs)**: in the Apple Developer portal create an APNs key (Keys › + › Apple Push Notifications service), download the `.p8` file once, then in Firebase console › Project settings › Cloud Messaging › Apple app configuration upload it with its Key ID and your Team ID. Keep the `.p8` file out of git. Android push needs no extra step.
+4. **Push is opt-in**: the app asks once, after your first sent request, and only then shows the system prompt. Notifications never show message text on the lock screen, only who wrote.
+
+Budget check: a message is one write plus one update; Firebase Cloud Messaging is free.
+
 ## 5. Run the app
 
 React Native Firebase needs a development build (Expo Go can't load it):

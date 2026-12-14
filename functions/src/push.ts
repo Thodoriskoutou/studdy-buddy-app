@@ -29,7 +29,7 @@ export async function notify(uid: string, kind: PushKind, opts: { name?: string;
       tokens,
       notification: { title, body },
       data: { route: opts.route },
-      android: { priority: 'high', notification: { tag: opts.tag, channelId: 'default' } },
+      android: { priority: 'high', notification: { tag: opts.tag } },
       apns: { payload: { aps: { sound: 'default', threadId: opts.tag } } },
     });
 

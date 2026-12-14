@@ -56,6 +56,33 @@ export const callables = {
   photoUrls: () => httpsCallable<{ uid?: string }, { photos: SignedPhoto[]; expiresAt: number }>(functions(), 'photoUrls'),
   updateLocation: () => httpsCallable<{ lat: number; lng: number }, { updated: boolean }>(functions(), 'updateLocation'),
   discoverFeed: () => httpsCallable<{ filters: Filters }, { cards: DiscoverCard[]; filters: Filters }>(functions(), 'discoverFeed'),
+  sendRequest: () =>
+    httpsCallable<{ to: string }, { status: 'sent' } | { status: 'matched'; matchId: string }>(functions(), 'sendRequest'),
+  listRequests: () => httpsCallable<Record<string, never>, RequestList>(functions(), 'listRequests'),
+  revealRequest: () => httpsCallable<{ id: string }, { card: DiscoverCard }>(functions(), 'revealRequest'),
+  respondToRequest: () =>
+    httpsCallable<{ from: string; accept: boolean }, { matchId: string | null }>(functions(), 'respondToRequest'),
+  sendMessage: () => httpsCallable<{ matchId: string; text: string }, { id: string }>(functions(), 'sendMessage'),
+  proposeSession: () =>
+    httpsCallable<{ matchId: string; at: string; place: string; learn: string; teach: string }, { id: string }>(
+      functions(),
+      'proposeSession',
+    ),
+  answerSession: () =>
+    httpsCallable<{ matchId: string; messageId: string; accept: boolean }, { ok: true }>(functions(), 'answerSession'),
+  registerPushToken: () => httpsCallable<{ token: string; platform: string }, { ok: true }>(functions(), 'registerPushToken'),
+  removePushToken: () => httpsCallable<{ token: string }, { ok: true }>(functions(), 'removePushToken'),
+};
+
+/** A request you can't see yet: only what you'd swap and the school type. */
+export type LockedRequest = { id: string; learn: string[]; teach: string[]; schoolType: string };
+
+export type RequestList = {
+  revealed: DiscoverCard[];
+  locked: LockedRequest[];
+  total: number;
+  pro: boolean;
+  freeRevealAvailable: boolean;
 };
 
 export type SignedPhoto = { id: string; url: string };
@@ -90,6 +117,8 @@ export type DiscoverCard = {
   fit: SwapFit;
   distance: string | null;
   online: boolean;
+  /** They already asked to study with you. */
+  wantsYou?: boolean;
 };
 
 export type CompleteOnboardingRequest = {

@@ -34,6 +34,8 @@ src/
     welcome.tsx   Sign in with Apple or Google
     onboarding/   Name, birthday, school, photos, teach & learn, tags
     (tabs)/       Discover, Requests, Chats, Profile with the floating tab bar
+    match/[id]    "You complete each other" celebration after a match
+    chat/[id]     Chat with study-session proposals
   components/     Shared UI: Button, Chip, SwapTicket, OnboardingStep, Logo, Icon
   features/       Feature logic (onboarding draft, age check, data lists)
   lib/            Auth and link helpers
@@ -44,8 +46,8 @@ src/
 
 1. Scaffold, theme, navigation, onboarding screens (done)
 2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (done)
-3. Photo pipeline, profiles, Discover, location distance filter (this phase)
-4. Requests, matches, chat, notifications
+3. Photo pipeline, profiles, Discover, location distance filter (done)
+4. Requests, matches, chat, study sessions, push notifications (this phase)
 5. Pro (RevenueCat), settings, safety, delete and export data
 6. Polish, security review, store submission
 
@@ -53,7 +55,9 @@ Secrets never go in git. App configuration lives in `.env` (see `.env.example`);
 
 ```
 functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboarding, processPhotoUpload,
-                  setPhotos, photoUrls, updateProfile, updateLocation, discoverFeed
+                  setPhotos, photoUrls, updateProfile, updateLocation, discoverFeed,
+                  sendRequest, listRequests, revealRequest, respondToRequest, sendMessage,
+                  proposeSession, answerSession, registerPushToken, removePushToken, onBlock
 firestore.rules   Firestore security rules, tested in functions/test/rules
 storage.rules     Storage security rules
 ```
