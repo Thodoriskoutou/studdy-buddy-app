@@ -42,6 +42,11 @@ export function DiscoverCardView({ card, onOpen, onMenu }: Props) {
                 {card.fit.score}% swap fit
               </Text>
             </View>
+            {card.wantsYou ? (
+              <View style={[styles.fit, { backgroundColor: palette.burntEnamel }]}>
+                <Text style={[typeScale.label, { color: palette.porcelain, fontFamily: fonts.display }]}>Wants to study with you</Text>
+              </View>
+            ) : null}
           </View>
           {card.distance || card.online ? (
             <View style={styles.photoBottom}>
@@ -125,7 +130,7 @@ function OneWay({ card }: { card: DiscoverCard }) {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, overflow: 'hidden' },
   photo: { height: PHOTO_HEIGHT, justifyContent: 'space-between' },
-  photoTop: { flexDirection: 'row', padding: 14 },
+  photoTop: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: 14, paddingRight: 64 },
   photoBottom: { flexDirection: 'row', gap: 8, padding: 14 },
   fit: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.chip },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.chip },

@@ -6,13 +6,24 @@ import type { DiscoverCard } from '@/lib/firebase';
  * instantly without another request. Nothing here is persisted.
  */
 const cards = new Map<string, DiscoverCard>();
+const listeners = new Set<(uid: string) => void>();
 
 export const cardStore = {
   set(list: DiscoverCard[]) {
     for (const c of list) cards.set(c.uid, c);
   },
   get: (uid: string) => cards.get(uid),
-  remove: (uid: string) => cards.delete(uid),
+  /** Forget a card; Discover drops it from the deck too (e.g. after acting on the full profile). */
+  remove(uid: string) {
+    cards.delete(uid);
+    for (const l of listeners) l(uid);
+  },
+  onRemove(l: (uid: string) => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
 };
 
 /** "+ Statistics" or "+ 2 more" under the headline subject on the ticket. */

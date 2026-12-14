@@ -80,6 +80,8 @@ export function rankFeed(
   filters: Filters,
   excluded: Set<string>,
   limit = FEED_SIZE,
+  /** People who already asked me: they rank first. */
+  wantsYou: Set<string> = new Set(),
 ): RankedCard[] {
   const out: (RankedCard & { km: number | null })[] = [];
   for (const c of candidates) {
@@ -108,6 +110,7 @@ export function rankFeed(
     out.push({ uid: c.uid, fit, distance, online, km });
   }
 
-  out.sort((a, b) => b.fit.score - a.fit.score || (a.km ?? 999) - (b.km ?? 999) || (a.uid < b.uid ? -1 : 1));
+  const boost = (c: RankedCard) => (wantsYou.has(c.uid) ? 1000 : 0);
+  out.sort((a, b) => boost(b) + b.fit.score - (boost(a) + a.fit.score) || (a.km ?? 999) - (b.km ?? 999) || (a.uid < b.uid ? -1 : 1));
   return out.slice(0, limit).map(({ km: _km, ...card }) => card);
 }

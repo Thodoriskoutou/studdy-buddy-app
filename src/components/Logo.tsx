@@ -34,15 +34,18 @@ export function LogoMark({ size = 48, onDark }: { size?: number; onDark?: boolea
   );
 }
 
-export function Logo({ size = 48 }: { size?: number }) {
+/** `onDark` forces the dark-surface colours (e.g. the always-dark Match screen). */
+export function Logo({ size = 48, onDark }: { size?: number; onDark?: boolean }) {
   const { colors } = useTheme();
   const fontSize = Math.round(size * 0.42);
+  const study = onDark ? palette.porcelain : colors.text;
+  const buddy = onDark ? palette.copperLight : colors.link;
   return (
     <View style={styles.row} accessible accessibilityRole="image" accessibilityLabel="Study Buddy">
-      <LogoMark size={size} />
+      <LogoMark size={size} onDark={onDark} />
       <View>
-        <Text style={[styles.word, { fontSize, lineHeight: fontSize * 0.98, color: colors.text }]}>Study</Text>
-        <Text style={[styles.word, { fontSize, lineHeight: fontSize * 0.98, color: colors.link }]}>Buddy</Text>
+        <Text style={[styles.word, { fontSize, lineHeight: fontSize * 0.98, color: study }]}>Study</Text>
+        <Text style={[styles.word, { fontSize, lineHeight: fontSize * 0.98, color: buddy }]}>Buddy</Text>
       </View>
     </View>
   );

@@ -67,9 +67,11 @@ export function useDiscover() {
     if (ok) load(filters);
   }, [filters, load]);
 
+  // Cards acted on elsewhere (the full profile screen) leave the deck too.
+  useEffect(() => cardStore.onRemove((uid) => setCards((c) => c.filter((x) => x.uid !== uid))), []);
+
   const removeCard = useCallback((uid: string) => {
     cardStore.remove(uid);
-    setCards((c) => c.filter((x) => x.uid !== uid));
   }, []);
 
   const skip = useCallback(

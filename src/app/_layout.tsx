@@ -59,6 +59,8 @@ function ThemedStack() {
         <Stack.Screen name="(tabs)" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="person/[uid]" />
         <Stack.Screen name="profile-edit" />
+        <Stack.Screen name="match/[id]" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="chat/[id]" />
       </Stack>
     </ThemeProvider>
   );

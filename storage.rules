@@ -12,8 +12,8 @@ service firebase.storage {
     }
     match /photos/{uid}/{photoId} {
       allow read: if request.auth != null && (request.auth.uid == uid ||
-        firestore.exists(/databases/(default)/documents/matches/$(request.auth.uid < uid
-          ? request.auth.uid + '_' + uid : uid + '_' + request.auth.uid)));
+        firestore.get(/databases/(default)/documents/matches/$(request.auth.uid < uid
+          ? request.auth.uid + '_' + uid : uid + '_' + request.auth.uid)).data.status == 'active');
       allow write: if false; // functions only
     }
   }

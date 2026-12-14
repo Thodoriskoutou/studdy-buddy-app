@@ -12,6 +12,18 @@ import { allow } from './rateLimit.js';
 
 export { processPhotoUpload, setPhotos, photoUrls } from './photoFunctions.js';
 export { updateProfile, updateLocation, discoverFeed } from './discoverFunctions.js';
+export {
+  sendRequest,
+  listRequests,
+  revealRequest,
+  respondToRequest,
+  sendMessage,
+  proposeSession,
+  answerSession,
+  registerPushToken,
+  removePushToken,
+  onBlock,
+} from './socialFunctions.js';
 
 /** Logto tenant endpoint, e.g. https://abc123.logto.app (set in functions/.env.<project>). */
 const LOGTO_ENDPOINT = defineString('LOGTO_ENDPOINT');

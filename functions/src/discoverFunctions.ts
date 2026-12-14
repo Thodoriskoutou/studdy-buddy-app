@@ -5,12 +5,10 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { parseFilters, rankFeed, SKIP_DAYS, FEED_SIZE, type Candidate } from './discover.js';
 import { encodeGeohash } from './geo.js';
-import { signPhotos } from './photoFunctions.js';
+import { cardFor } from './cards.js';
 import { subjectKeys, validateEditable, ValidationError } from './profile.js';
 import { allow } from './rateLimit.js';
 
-/** How many cards get links to their first photos. The rest load on demand. */
-const PHOTOS_PER_CARD = 3;
 const CANDIDATES_PER_QUERY = 100;
 
 function requireUid(uid: string | undefined): string {
@@ -116,17 +114,27 @@ export const discoverFeed = onCall({ enforceAppCheck, memory: '512MiB' }, async 
     queries.push(visible.where('weakKeys', 'array-contains-any', myStrong).limit(CANDIDATES_PER_QUERY));
   }
   const since = Timestamp.fromMillis(Date.now() - SKIP_DAYS * 86_400_000);
-  const [results, myBlocks, mySkips] = await Promise.all([
+  const requests = db.collection('requests');
+  const [results, myBlocks, mySkips, sent, received] = await Promise.all([
     Promise.all(queries.map((q) => q.get())),
     db.collection('users').doc(uid).collection('blocks').select().get(),
     db.collection('users').doc(uid).collection('skips').where('at', '>', since).select().get(),
+    // Anyone I already asked (pending or declined) doesn't come back.
+    requests.where('from', '==', uid).select('to').limit(500).get(),
+    // People who asked me show up first, marked "Wants to study with you".
+    requests.where('to', '==', uid).where('status', '==', 'pending').select('from').limit(200).get(),
   ]);
+  const wantsYou = new Set(received.docs.map((d) => d.get('from') as string));
 
   const byUid = new Map<string, DocumentSnapshot>();
   for (const r of results) for (const d of r.docs) if (d.id !== uid) byUid.set(d.id, d);
   if (byUid.size === 0) return { cards: [], filters };
 
-  const excluded = new Set<string>([...myBlocks.docs.map((d) => d.id), ...mySkips.docs.map((d) => d.id)]);
+  const excluded = new Set<string>([
+    ...myBlocks.docs.map((d) => d.id),
+    ...mySkips.docs.map((d) => d.id),
+    ...sent.docs.map((d) => d.get('to') as string),
+  ]);
   const ids = [...byUid.keys()].filter((id) => !excluded.has(id));
   if (ids.length === 0) return { cards: [], filters };
 
@@ -136,9 +144,8 @@ export const discoverFeed = onCall({ enforceAppCheck, memory: '512MiB' }, async 
   const cells = new Map(locs.map((l) => [l.id, (l.get('cell') as string | undefined) ?? null]));
   const candidates = ids.map((id) => toCandidate(byUid.get(id)!, cells.get(id) ?? null));
 
-  // Rank a few extra, then drop anyone who has blocked me or is already
-  // connected with me (requests and chats arrive in phase 4).
-  const ranked = rankFeed(me, candidates, filters, excluded, FEED_SIZE * 2);
+  // Rank a few extra, then drop anyone who has blocked me or is already matched with me.
+  const ranked = rankFeed(me, candidates, filters, excluded, FEED_SIZE * 2, wantsYou);
   if (ranked.length === 0) return { cards: [], filters };
   const theirBlocks = await db.getAll(
     ...ranked.map((c) => db.collection('users').doc(c.uid).collection('blocks').doc(uid)),
@@ -154,28 +161,13 @@ export const discoverFeed = onCall({ enforceAppCheck, memory: '512MiB' }, async 
   const top = ranked.filter((c) => !hidden.has(c.uid)).slice(0, FEED_SIZE);
 
   const cards = await Promise.all(
-    top.map(async (c) => {
-      const p = byUid.get(c.uid)!.data()!;
-      const photoIds: string[] = p.photos ?? [];
-      return {
-        uid: c.uid,
-        firstName: p.firstName,
-        age: p.age,
-        schoolType: p.schoolType,
-        school: p.school,
-        programme: p.programme,
-        level: p.level,
-        bio: p.bio ?? '',
-        strong: p.strong ?? [],
-        weak: p.weak ?? [],
-        tags: p.tags ?? [],
-        photos: await signPhotos(c.uid, photoIds.slice(0, PHOTOS_PER_CARD)),
-        photoCount: photoIds.length,
-        fit: c.fit,
+    top.map((c) =>
+      cardFor(c.uid, byUid.get(c.uid)!.data()!, c.fit, {
         distance: c.distance,
         online: c.online,
-      };
-    }),
+        wantsYou: wantsYou.has(c.uid),
+      }),
+    ),
   );
   return { cards, filters };
 });
