@@ -130,6 +130,14 @@ export const setPhotos = onCall({ enforceAppCheck }, async (request) => {
 export async function signPhotos(uid: string, ids: string[]): Promise<{ id: string; url: string }[]> {
   const bucket = getStorage().bucket();
   const expires = Date.now() + URL_TTL_MS;
+  // The emulator can't sign; it serves files directly instead.
+  const emulatorHost = isEmulator ? process.env.FIREBASE_STORAGE_EMULATOR_HOST : undefined;
+  if (emulatorHost) {
+    return ids.map((id) => ({
+      id,
+      url: `http://${emulatorHost}/v0/b/${bucket.name}/o/${encodeURIComponent(photoPath(uid, id))}?alt=media`,
+    }));
+  }
   return Promise.all(
     ids.map(async (id) => {
       const [url] = await bucket.file(photoPath(uid, id)).getSignedUrl({ version: 'v4', action: 'read', expires });
