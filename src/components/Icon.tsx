@@ -19,6 +19,12 @@ const paths = {
   alert: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v6M12 16.5h.01',
   camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
   lock: 'M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  filters: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  flag: 'M5 21V4M5 4h11l-2 4 2 4H5',
+  block: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   // Tab bar
   discover: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
   requests: 'M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5',

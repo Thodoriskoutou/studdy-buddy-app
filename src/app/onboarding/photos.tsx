@@ -27,6 +27,8 @@ export default function PhotosStep() {
       quality: 0.85,
       // EXIF (including GPS) is dropped here and stripped again on the server.
       exif: false,
+      // Hands back a JPEG instead of HEIC where the phone stores HEIC.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
     });
     if (!res.canceled && res.assets[0]) setPhotos((p) => [...p, res.assets[0].uri].slice(0, MAX_PHOTOS));
   }

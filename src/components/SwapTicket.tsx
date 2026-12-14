@@ -7,6 +7,9 @@ type Props = {
   learn: string;
   teach: string;
   partner: string;
+  /** Extra subjects beyond the headline one, e.g. "+ Statistics". */
+  learnNote?: string;
+  teachNote?: string;
   /** Colour of the surface the ticket sits on, for the perforation notches. */
   groundColor?: string;
 };
@@ -15,7 +18,7 @@ type Props = {
  * The signature element. Every match, invite and session is a ticket:
  * what you learn on the left, what you teach on the right, a perforation between.
  */
-export function SwapTicket({ learn, teach, partner, groundColor }: Props) {
+export function SwapTicket({ learn, teach, partner, learnNote, teachNote, groundColor }: Props) {
   const { colors } = useTheme();
   const ground = groundColor ?? colors.background;
   return (
@@ -32,6 +35,11 @@ export function SwapTicket({ learn, teach, partner, groundColor }: Props) {
           {learn}
         </Text>
         <Text style={[typeScale.caption, { color: colors.textSecondary }]}>from {partner}</Text>
+        {learnNote ? (
+          <Text style={[typeScale.overline, { color: colors.learn }]} numberOfLines={1}>
+            {learnNote}
+          </Text>
+        ) : null}
       </View>
       <View style={[styles.perforation, { borderColor: ground }]} />
       <View style={[styles.half, { backgroundColor: colors.teachBg, alignItems: 'flex-end' }]}>
@@ -43,6 +51,11 @@ export function SwapTicket({ learn, teach, partner, groundColor }: Props) {
           {teach}
         </Text>
         <Text style={[typeScale.caption, { color: colors.textSecondary }]}>to {partner}</Text>
+        {teachNote ? (
+          <Text style={[typeScale.overline, { color: colors.teach }]} numberOfLines={1}>
+            {teachNote}
+          </Text>
+        ) : null}
       </View>
       <View style={[styles.notch, styles.notchTop, { backgroundColor: ground }]} />
       <View style={[styles.notch, styles.notchBottom, { backgroundColor: ground }]} />

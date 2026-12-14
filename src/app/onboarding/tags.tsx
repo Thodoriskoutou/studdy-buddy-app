@@ -10,6 +10,7 @@ import { OnboardingStep } from '@/components/OnboardingStep';
 import { TAG_GROUPS } from '@/features/onboarding/data';
 import { useOnboarding } from '@/features/onboarding/OnboardingContext';
 import { submitProfile } from '@/features/onboarding/submit';
+import { uploadPhotos } from '@/lib/photos';
 import { fonts, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 const SHOWN_PER_GROUP = 6;
@@ -19,7 +20,7 @@ export default function TagsStep() {
   const { draft, update } = useOnboarding();
   const [on, setOn] = useState<Set<string>>(new Set(draft.tags));
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<false | 'profile' | 'photos'>(false);
   const [error, setError] = useState<string | null>(null);
 
   function toggle(tag: string) {
@@ -34,14 +35,20 @@ export default function TagsStep() {
   async function finish(tags: string[]) {
     if (saving) return;
     update({ tags });
-    setSaving(true);
+    setSaving('profile');
     setError(null);
     const res = await submitProfile({ ...draft, tags });
-    setSaving(false);
     if (res.ok) {
-      router.replace('/discover');
+      // Photos go through the server check now. Any that don't pass can be
+      // replaced from the Profile tab, so this never blocks getting started.
+      setSaving('photos');
+      const results = await uploadPhotos(draft.photos);
+      setSaving(false);
+      const failed = results.filter((r) => r.status !== 'ready').length;
+      router.replace(failed > 0 ? { pathname: '/discover', params: { photoIssue: String(failed) } } : '/discover');
       return;
     }
+    setSaving(false);
     setError(
       {
         underage: 'Study Buddy is only for people aged 18 and over, so we can’t create your account.',
@@ -63,7 +70,7 @@ export default function TagsStep() {
       }
       subtitle="Optional. Helps us find people you'll enjoy studying with."
       continueLabel={
-        saving ? 'Saving…' : count > 0 ? `Start discovering · ${count} ${count === 1 ? 'tag' : 'tags'}` : 'Start discovering'
+        saving === 'profile' ? 'Saving…' : saving === 'photos' ? 'Checking your photos…' : count > 0 ? `Start discovering · ${count} ${count === 1 ? 'tag' : 'tags'}` : 'Start discovering'
       }
       canContinue={!saving}
       onContinue={() => finish([...on])}
