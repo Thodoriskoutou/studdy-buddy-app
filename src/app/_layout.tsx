@@ -57,6 +57,8 @@ function ThemedStack() {
         <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="person/[uid]" />
+        <Stack.Screen name="profile-edit" />
       </Stack>
     </ThemeProvider>
   );

@@ -1,29 +1,22 @@
-import { initializeApp } from 'firebase-admin/app';
+import { db, enforceAppCheck } from './init.js';
+
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import { defineString } from 'firebase-functions/params';
-import { setGlobalOptions } from 'firebase-functions/v2';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { TokenError, verifyLogtoAccessToken } from './logtoToken.js';
-import { validateProfile, ValidationError } from './profile.js';
+import { subjectKeys, validateProfile, ValidationError } from './profile.js';
 import { allow } from './rateLimit.js';
 
-initializeApp();
-const db = getFirestore();
-
-// Security plan: everything in the EU, small instances, and a hard cap on
-// instances so abuse can't run up the bill.
-setGlobalOptions({ region: 'europe-west1', maxInstances: 5, memory: '256MiB' });
+export { processPhotoUpload, setPhotos, photoUrls } from './photoFunctions.js';
+export { updateProfile, updateLocation, discoverFeed } from './discoverFunctions.js';
 
 /** Logto tenant endpoint, e.g. https://abc123.logto.app (set in functions/.env.<project>). */
 const LOGTO_ENDPOINT = defineString('LOGTO_ENDPOINT');
 /** API resource indicator the app requests tokens for. */
 const LOGTO_API_RESOURCE = defineString('LOGTO_API_RESOURCE', { default: 'https://api.studybuddy.app' });
-
-/** App Check is enforced everywhere except in the local emulator. */
-const enforceAppCheck = process.env.FUNCTIONS_EMULATOR !== 'true';
 
 /**
  * Turns a verified Logto access token into a Firebase custom token.
@@ -91,6 +84,7 @@ export const completeOnboarding = onCall({ enforceAppCheck }, async (request) =>
 
   await db.runTransaction(async (tx) => {
     const existing = await tx.get(userRef);
+    const existingProfile = await tx.get(profileRef);
     if (existing.exists) {
       if (existing.get('status') === 'suspended') throw new HttpsError('permission-denied', 'This account is suspended.');
       // The birthday can't be changed after it is set.
@@ -121,8 +115,12 @@ export const completeOnboarding = onCall({ enforceAppCheck }, async (request) =>
         strong: profile.strong,
         weak: profile.weak,
         tags: profile.tags,
-        bio: '',
-        photos: [],
+        strongKeys: subjectKeys(profile.strong),
+        weakKeys: subjectKeys(profile.weak),
+        // Photos arrive afterwards through the photo pipeline; keep any already there.
+        bio: existingProfile.get('bio') ?? '',
+        photos: existingProfile.get('photos') ?? [],
+        visible: (existingProfile.get('photos') ?? []).length > 0,
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true },

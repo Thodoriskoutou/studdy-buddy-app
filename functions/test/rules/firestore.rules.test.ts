@@ -71,11 +71,35 @@ describe('users', () => {
 });
 
 describe('blocks', () => {
-  it('owner can block someone else', () => assertSucceeds(setDoc(doc(as('maya'), 'users/maya/blocks/leo'), { at: 1 })));
-  it('cannot block yourself', () => assertFails(setDoc(doc(as('maya'), 'users/maya/blocks/maya'), { at: 1 })));
+  it('owner can block someone else', () =>
+    assertSucceeds(setDoc(doc(as('maya'), 'users/maya/blocks/leo'), { at: serverTimestamp() })));
+  it('cannot block yourself', () => assertFails(setDoc(doc(as('maya'), 'users/maya/blocks/maya'), { at: serverTimestamp() })));
+  it('blocks carry only the time', () =>
+    assertFails(setDoc(doc(as('maya'), 'users/maya/blocks/leo'), { at: serverTimestamp(), note: 'x' })));
   it('cannot read or write another user’s blocks', async () => {
     await assertFails(getDoc(doc(as('leo'), 'users/maya/blocks/leo')));
-    await assertFails(setDoc(doc(as('leo'), 'users/maya/blocks/sara'), { at: 1 }));
+    await assertFails(setDoc(doc(as('leo'), 'users/maya/blocks/sara'), { at: serverTimestamp() }));
+  });
+});
+
+describe('skips', () => {
+  it('owner can skip someone, again later too', async () => {
+    await assertSucceeds(setDoc(doc(as('maya'), 'users/maya/skips/sara'), { at: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(as('maya'), 'users/maya/skips/sara'), { at: serverTimestamp() }));
+  });
+  it('skip time must be the server time', () => assertFails(setDoc(doc(as('maya'), 'users/maya/skips/sara'), { at: 1 })));
+  it('cannot skip yourself or write someone else’s skips', async () => {
+    await assertFails(setDoc(doc(as('maya'), 'users/maya/skips/maya'), { at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('leo'), 'users/maya/skips/sara'), { at: serverTimestamp() }));
+    await assertFails(getDoc(doc(as('leo'), 'users/maya/skips/sara')));
+  });
+});
+
+describe('photo status', () => {
+  it('owner can read it', () => assertSucceeds(getDoc(doc(as('maya'), 'users/maya/photoStatus/p1'))));
+  it('others cannot, and nobody writes it from the app', async () => {
+    await assertFails(getDoc(doc(as('leo'), 'users/maya/photoStatus/p1')));
+    await assertFails(setDoc(doc(as('maya'), 'users/maya/photoStatus/p1'), { status: 'ready' }));
   });
 });
 
@@ -84,16 +108,10 @@ describe('profiles', () => {
   it('a match can read the profile', () => assertSucceeds(getDoc(doc(as('leo'), 'profiles/maya'))));
   it('a stranger cannot', () => assertFails(getDoc(doc(as('sara'), 'profiles/maya'))));
   it('signed-out users cannot', () => assertFails(getDoc(doc(anon(), 'profiles/maya'))));
-  it('owner can edit allowed fields', () =>
-    assertSucceeds(updateDoc(doc(as('maya'), 'profiles/maya'), { bio: 'Night owl, loves past papers', tags: ['Library'] })));
-  it('owner cannot change age or photos', async () => {
+  it('the owner edits only through updateProfile, never directly', async () => {
+    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { bio: 'Night owl' }));
     await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { age: 30 }));
-    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { photos: ['x.jpg'] }));
-  });
-  it('edits must stay valid', async () => {
-    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { firstName: 'x'.repeat(41) }));
-    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { weak: [] }));
-    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { bio: 'x'.repeat(501) }));
+    await assertFails(updateDoc(doc(as('maya'), 'profiles/maya'), { photos: ['x'] }));
   });
   it('nobody edits someone else’s profile or creates one from the app', async () => {
     await assertFails(updateDoc(doc(as('leo'), 'profiles/maya'), { bio: 'hi' }));

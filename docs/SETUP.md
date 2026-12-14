@@ -43,6 +43,17 @@ npx --prefix functions firebase deploy --only firestore,storage,functions
 
 Then in Google Cloud console › Firestore › TTL, add a TTL policy on collection `rateLimits`, field `expireAt`.
 
+### Photos and Discover (phase 3)
+
+These are one-time steps in the Google Cloud console for the same project:
+
+1. **Cloud Vision API**: APIs & Services › Enable APIs › "Cloud Vision API". The photo check uses SafeSearch on the EU endpoint. The first 1,000 photos a month are free.
+2. **Signed photo links**: IAM › find the service account `PROJECT_NUMBER-compute@developer.gserviceaccount.com` (the one Cloud Functions runs as) and give it the role **Service Account Token Creator** on itself. Without it, Discover can't create the 15-minute photo links.
+3. **Storage bucket in the EU**: when you first open Storage in the Firebase console, pick an EU location (the default follows Firestore, `eur3`). The photo function is triggered by uploads to this bucket.
+4. **Indexes**: `firebase deploy --only firestore` also deploys `firestore.indexes.json` (two indexes Discover needs). They take a few minutes to build.
+
+Budget check: Discover reads roughly 100 to 250 documents per refresh, so the free 50,000 reads a day covers a few hundred refreshes. The €1 budget alert will tell you long before it matters.
+
 ## 5. Run the app
 
 React Native Firebase needs a development build (Expo Go can't load it):

@@ -63,6 +63,47 @@ function list(v: unknown, field: string, min: number, max: number, itemMax: numb
   return unique;
 }
 
+export const MAX_BIO = 300;
+
+export type EditableProfile = Omit<ProfileInput, 'birthdate'> & { bio?: string };
+
+/** Validates the fields a person can edit after onboarding (everything but the birthday). */
+export function validateEditable(raw: unknown, opts: { withBio?: boolean } = {}): EditableProfile {
+  if (!raw || typeof raw !== 'object') throw new ValidationError('Missing profile');
+  const r = raw as Record<string, unknown>;
+
+  if (!SCHOOL_TYPES.includes(r.schoolType as never)) throw new ValidationError('schoolType is not valid');
+  if (!LEVELS.includes(r.level as never)) throw new ValidationError('level is not valid');
+
+  const strong = list(r.strong, 'strong', 1, MAX_SUBJECTS_EACH, 60);
+  const weak = list(r.weak, 'weak', 1, MAX_SUBJECTS_EACH, 60);
+  const both = new Set(strong.map((s) => s.toLowerCase()));
+  if (weak.some((s) => both.has(s.toLowerCase()))) throw new ValidationError('A subject cannot be in both lists');
+
+  const out: EditableProfile = {
+    firstName: text(r.firstName, 'firstName', 1, 40),
+    schoolType: r.schoolType as ProfileInput['schoolType'],
+    school: text(r.school, 'school', 2, 80),
+    programme: text(r.programme, 'programme', 2, 80),
+    level: r.level as ProfileInput['level'],
+    strong,
+    weak,
+    tags: list(r.tags ?? [], 'tags', 0, MAX_TAGS, 40),
+  };
+  if (opts.withBio) {
+    if (r.bio !== undefined && typeof r.bio !== 'string') throw new ValidationError('bio must be text');
+    const bio = (typeof r.bio === 'string' ? r.bio : '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (bio.length > MAX_BIO) throw new ValidationError(`bio must be at most ${MAX_BIO} characters`);
+    out.bio = bio;
+  }
+  return out;
+}
+
+/** Lower-cased subject keys, stored next to the profile so Discover can query on them. */
+export function subjectKeys(list: string[]): string[] {
+  return [...new Set(list.map((s) => s.trim().toLowerCase().replace(/\s+/g, ' ')))];
+}
+
 /** Returns a clean profile plus the computed age, or throws ValidationError. */
 export function validateProfile(raw: unknown, today = new Date()): { profile: ProfileInput; age: number } {
   if (!raw || typeof raw !== 'object') throw new ValidationError('Missing profile');
@@ -74,26 +115,6 @@ export function validateProfile(raw: unknown, today = new Date()): { profile: Pr
   if (age < 0 || age > MAX_AGE) throw new ValidationError('birthdate is out of range');
   if (age < MIN_AGE) throw new ValidationError('Study Buddy is 18+ only', 'underage');
 
-  if (!SCHOOL_TYPES.includes(r.schoolType as never)) throw new ValidationError('schoolType is not valid');
-  if (!LEVELS.includes(r.level as never)) throw new ValidationError('level is not valid');
-
-  const strong = list(r.strong, 'strong', 1, MAX_SUBJECTS_EACH, 60);
-  const weak = list(r.weak, 'weak', 1, MAX_SUBJECTS_EACH, 60);
-  const both = new Set(strong.map((s) => s.toLowerCase()));
-  if (weak.some((s) => both.has(s.toLowerCase()))) throw new ValidationError('A subject cannot be in both lists');
-
-  return {
-    age,
-    profile: {
-      firstName: text(r.firstName, 'firstName', 1, 40),
-      birthdate,
-      schoolType: r.schoolType as ProfileInput['schoolType'],
-      school: text(r.school, 'school', 2, 80),
-      programme: text(r.programme, 'programme', 2, 80),
-      level: r.level as ProfileInput['level'],
-      strong,
-      weak,
-      tags: list(r.tags ?? [], 'tags', 0, MAX_TAGS, 40),
-    },
-  };
+  const { bio: _bio, ...fields } = validateEditable(r);
+  return { age, profile: { ...fields, birthdate } };
 }

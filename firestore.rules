@@ -23,27 +23,31 @@ service cloud.firestore {
       allow update: if isMe(uid) && onlyChanges(['settings']) && request.resource.data.settings is map;
       allow create, delete: if false;
 
+      // Blocking is instant and silent: the other person is never told.
       match /blocks/{other} {
         allow read, delete: if isMe(uid);
-        allow create: if isMe(uid) && other != uid;
+        allow create: if isMe(uid) && other != uid
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+
+      // "Skip" on Discover hides someone for 30 days.
+      match /skips/{other} {
+        allow read: if isMe(uid);
+        allow create, update: if isMe(uid) && other != uid
+          && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      }
+
+      // Result of the photo check, written by processPhotoUpload.
+      match /photoStatus/{photoId} {
+        allow read: if isMe(uid);
       }
     }
 
-    // Public card. Age, photos and verification are written only by functions.
+    // Public card. Every write goes through a function (completeOnboarding,
+    // updateProfile, the photo pipeline) so it is validated and indexed.
     match /profiles/{uid} {
-      function validEdit() {
-        let d = request.resource.data;
-        return textOk(d.firstName, 40)
-          && textOk(d.school, 80) && textOk(d.programme, 80)
-          && d.bio is string && d.bio.size() <= 500
-          && d.strong is list && d.strong.size() >= 1 && d.strong.size() <= 8
-          && d.weak is list && d.weak.size() >= 1 && d.weak.size() <= 8
-          && d.tags is list && d.tags.size() <= 40;
-      }
       allow read: if isMe(uid) || matchedWith(uid);
-      allow update: if isMe(uid) && validEdit()
-        && onlyChanges(['firstName', 'schoolType', 'school', 'programme', 'level', 'strong', 'weak', 'tags', 'bio']);
-      allow create, delete: if false;
+      allow write: if false;
     }
 
     // Study requests: written only by sendRequest / respondToRequest.

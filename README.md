@@ -43,8 +43,8 @@ src/
 ## Build phases
 
 1. Scaffold, theme, navigation, onboarding screens (done)
-2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (this phase)
-3. Photo pipeline, profiles, Discover, location distance filter
+2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (done)
+3. Photo pipeline, profiles, Discover, location distance filter (this phase)
 4. Requests, matches, chat, notifications
 5. Pro (RevenueCat), settings, safety, delete and export data
 6. Polish, security review, store submission
@@ -52,7 +52,8 @@ src/
 Secrets never go in git. App configuration lives in `.env` (see `.env.example`); function settings in `functions/.env.<project>`.
 
 ```
-functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboarding
+functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboarding, processPhotoUpload,
+                  setPhotos, photoUrls, updateProfile, updateLocation, discoverFeed
 firestore.rules   Firestore security rules, tested in functions/test/rules
 storage.rules     Storage security rules
 ```
