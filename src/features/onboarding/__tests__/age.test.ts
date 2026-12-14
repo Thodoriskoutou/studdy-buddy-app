@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { ageOn, checkBirthday } from '../age';
 
 const today = new Date(2026, 11, 14); // 14 Dec 2026

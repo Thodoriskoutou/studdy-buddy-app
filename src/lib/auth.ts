@@ -1,16 +1,67 @@
-/**
- * Sign-in with Apple and Google through Logto.
- *
- * Phase 1 placeholder: no Logto tenant exists yet, so `signIn` only lets the
- * onboarding screens be tried. Phase 2 replaces the body with:
- *   1. Logto React Native SDK sign-in (system browser, PKCE) with the chosen connector.
- *   2. Get an access token for the API resource.
- *   3. Call the `exchangeToken` Cloud Function, which verifies it and returns a
- *      Firebase custom token; sign in to Firebase with it.
- * Tokens are stored only in expo-secure-store (security plan).
- */
-export type Provider = 'apple' | 'google';
+import { onAuthStateChanged, signInWithCustomToken, signOut as firebaseSignOut } from '@react-native-firebase/auth';
+import { doc, getDoc } from '@react-native-firebase/firestore';
 
-export async function signIn(_provider: Provider): Promise<{ isNewUser: boolean }> {
-  return { isNewUser: true };
+import { auth, callables, db, initAppCheck } from './firebase';
+import { getAccessToken, signInWithLogto, signOutOfLogto, type LogtoProvider } from './logto';
+
+export type Provider = LogtoProvider;
+export { SignInCancelled } from './logto';
+
+/**
+ * Sign-in flow (security plan, "Sign-in: Logto and the Firebase bridge"):
+ *   1. Logto sign-in with Apple or Google (PKCE, system browser).
+ *   2. Send the API access token to the `exchangeToken` Cloud Function.
+ *   3. It verifies the token and returns a Firebase custom token (uid = Logto `sub`).
+ *   4. Sign in to Firebase with it; Firestore rules then check request.auth.uid.
+ */
+export async function signIn(provider: Provider): Promise<{ isNewUser: boolean }> {
+  await initAppCheck();
+  const accessToken = await signInWithLogto(provider);
+  await bridgeToFirebase(accessToken);
+  return { isNewUser: !(await hasFinishedOnboarding()) };
+}
+
+async function bridgeToFirebase(accessToken: string) {
+  const { data } = await callables.exchangeToken()({ accessToken });
+  await signInWithCustomToken(auth(), data.firebaseToken);
+}
+
+/** On launch: reuse the Firebase session, or rebuild it from the stored Logto refresh token. */
+export async function restoreSession(): Promise<'signedOut' | 'onboarding' | 'ready'> {
+  await initAppCheck();
+  if (!auth().currentUser) {
+    await waitForFirstAuthState();
+  }
+  if (!auth().currentUser) {
+    const accessToken = await getAccessToken();
+    if (!accessToken) return 'signedOut';
+    try {
+      await bridgeToFirebase(accessToken);
+    } catch {
+      return 'signedOut';
+    }
+  }
+  return (await hasFinishedOnboarding()) ? 'ready' : 'onboarding';
+}
+
+export async function signOut() {
+  await signOutOfLogto();
+  if (auth().currentUser) await firebaseSignOut(auth());
+}
+
+/** `profiles/{uid}` exists only once completeOnboarding has passed the server checks. */
+async function hasFinishedOnboarding() {
+  const uid = auth().currentUser?.uid;
+  if (!uid) return false;
+  const snap = await getDoc(doc(db(), 'profiles', uid));
+  return snap.exists();
+}
+
+function waitForFirstAuthState() {
+  return new Promise<void>((resolve) => {
+    const unsubscribe = onAuthStateChanged(auth(), () => {
+      unsubscribe();
+      resolve();
+    });
+  });
 }
