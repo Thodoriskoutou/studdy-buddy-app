@@ -87,6 +87,13 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
-    // locations, pushTokens, rateLimits and everything else: server only (no rule = denied).
+    // Admins are added by hand in the console. An admin may only see that they are one;
+    // the review queue itself comes from listReports / resolveReport.
+    match /admins/{uid} {
+      allow read: if isMe(uid);
+    }
+
+    // locations, pushTokens, rateLimits, reportEvidence, deletionFollowUps and
+    // everything else: server only (no rule = denied).
   }
 }

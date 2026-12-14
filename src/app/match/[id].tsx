@@ -1,5 +1,4 @@
 import { doc, getDoc } from '@react-native-firebase/firestore';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -15,6 +14,7 @@ import { usePhotoUrls } from '@/features/profile/usePhotoUrls';
 import { usePartner } from '@/features/social/hooks';
 import { currentUid, db } from '@/lib/firebase';
 import { fonts, gutter, minTouch, palette, radius, type as typeScale } from '@/theme';
+import { haptics } from '@/lib/haptics';
 
 /** "You and Leo complete each other" (design: "Study match"). Always dark. */
 export default function Match() {
@@ -37,7 +37,7 @@ export default function Match() {
           learns: d.swap?.[me]?.learns ?? [],
           teaches: d.swap?.[me]?.teaches ?? [],
         });
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        haptics.success();
       })
       .catch(() => {});
   }, [id, me]);

@@ -4,6 +4,8 @@ import { useEffect } from 'react';
 
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useRequestCount, useUnreadChats } from '@/features/social/hooks';
+import { currentUid } from '@/lib/firebase';
+import { startPurchases } from '@/lib/purchases';
 import { listenForOpens, syncPush } from '@/lib/push';
 import { useTheme } from '@/theme';
 
@@ -16,6 +18,8 @@ export default function TabsLayout() {
 
   // Signed in from here on: keep the push token fresh and open tapped notifications.
   useEffect(() => {
+    const uid = currentUid();
+    if (uid) startPurchases(uid);
     const stopSync = syncPush();
     const stopOpens = listenForOpens((route) => router.push(route as never));
     return () => {

@@ -23,5 +23,6 @@ describe('activeFilterCount', () => {
   it('counts changes from the defaults', () => {
     expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
     expect(activeFilterCount({ ...DEFAULT_FILTERS, maxKm: 5, schoolTypes: ['online'] })).toBe(2);
+    expect(activeFilterCount({ ...DEFAULT_FILTERS, course: 'Law', levels: ["Master's"] })).toBe(2);
   });
 });

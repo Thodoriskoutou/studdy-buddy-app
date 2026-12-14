@@ -90,3 +90,49 @@ describe('rankFeed', () => {
     expect(cards.map((c) => c.uid)).toEqual(['oneway', 'swap']);
   });
 });
+
+describe('Pro filters, pause and boost', () => {
+  it('ignores course and year filters without Pro', () => {
+    const f = parseFilters({ course: 'Computer Science', levels: ["Master's"] });
+    expect(f.course).toBeNull();
+    expect(f.levels).toEqual([]);
+    const pro = parseFilters({ course: ' Computer Science ', levels: ["Master's", 'Wizard'] }, true);
+    expect(pro.course).toBe('computer science');
+    expect(pro.levels).toEqual(["Master's"]);
+  });
+
+  it('filters by course words and level for Pro', () => {
+    const f = parseFilters({ maxKm: null, course: 'econ', levels: ["Bachelor's"] }, true);
+    const out = rankFeed(
+      me,
+      [person('a'), person('b', { programme: 'Law' }), person('c', { level: "Master's" })],
+      f,
+      new Set(),
+    );
+    expect(out.map((c) => c.uid)).toEqual(['a']);
+  });
+
+  it('hides paused profiles', () => {
+    const out = rankFeed(me, [person('a', { paused: true }), person('b')], anywhere, new Set());
+    expect(out.map((c) => c.uid)).toEqual(['b']);
+  });
+
+  it('puts boosted people first, after people who asked you', () => {
+    const now = 1_000_000;
+    const out = rankFeed(
+      me,
+      [
+        person('plain', { tags: ['x'] }),
+        person('boosted', { boostUntil: now + 1000 }),
+        person('expired', { boostUntil: now - 1 }),
+        person('asked'),
+      ],
+      anywhere,
+      new Set(),
+      20,
+      new Set(['asked']),
+      now,
+    );
+    expect(out.map((c) => c.uid).slice(0, 2)).toEqual(['asked', 'boosted']);
+  });
+});

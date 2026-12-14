@@ -1,10 +1,10 @@
-import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Icon } from '@/components/Icon';
 import { minTouch, motion, radius, type as typeScale, useTheme } from '@/theme';
+import { haptics } from '@/lib/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -29,7 +29,7 @@ export function PressableScale({ style, onPressIn, onPressOut, onPress, haptic, 
         onPressOut?.(e);
       }}
       onPress={(e) => {
-        if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        if (haptic) haptics.light();
         onPress?.(e);
       }}
       style={[style, animated]}

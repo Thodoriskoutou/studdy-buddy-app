@@ -1,11 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { onAuthStateChanged, signInWithCustomToken, signOut as firebaseSignOut } from '@react-native-firebase/auth';
 import { doc, getDoc } from '@react-native-firebase/firestore';
 
 import { auth, callables, db, initAppCheck } from './firebase';
 import { getAccessToken, signInWithLogto, signOutOfLogto, type LogtoProvider } from './logto';
 import { disablePushForThisDevice } from './push';
+import { stopPurchases } from './purchases';
 
 export type Provider = LogtoProvider;
+
+const PROVIDER_KEY = 'studybuddy.signInProvider';
+export async function lastProvider(): Promise<Provider | null> {
+  return ((await AsyncStorage.getItem(PROVIDER_KEY).catch(() => null)) as Provider | null) ?? null;
+}
 export { SignInCancelled } from './logto';
 
 /**
@@ -19,6 +26,8 @@ export async function signIn(provider: Provider): Promise<{ isNewUser: boolean }
   await initAppCheck();
   const accessToken = await signInWithLogto(provider);
   await bridgeToFirebase(accessToken);
+  // Only for "Signed in with Apple/Google" in Settings.
+  await AsyncStorage.setItem(PROVIDER_KEY, provider).catch(() => {});
   return { isNewUser: !(await hasFinishedOnboarding()) };
 }
 
@@ -46,7 +55,9 @@ export async function restoreSession(): Promise<'signedOut' | 'onboarding' | 're
 }
 
 export async function signOut() {
-  if (auth().currentUser) await disablePushForThisDevice();
+  if (auth().currentUser) await disablePushForThisDevice().catch(() => {});
+  await stopPurchases();
+  await AsyncStorage.removeItem(PROVIDER_KEY).catch(() => {});
   await signOutOfLogto();
   if (auth().currentUser) await firebaseSignOut(auth());
 }

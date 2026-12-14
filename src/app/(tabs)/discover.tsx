@@ -14,6 +14,7 @@ import { FiltersSheet } from '@/features/discover/FiltersSheet';
 import { SafetySheets } from '@/features/discover/SafetySheets';
 import { SwipeDeck } from '@/features/discover/SwipeDeck';
 import { useDiscover } from '@/features/discover/useDiscover';
+import { useIsPro } from '@/features/pro/useIsPro';
 import { useMyProfile } from '@/features/profile/useMyProfile';
 import { PushPrompt } from '@/features/social/PushPrompt';
 import { QUOTA_TEXT, studyTogether as sendStudyRequest } from '@/features/social/studyTogether';
@@ -28,13 +29,18 @@ export default function Discover() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [menuFor, setMenuFor] = useState<DiscoverCard | null>(null);
   const [fling, setFling] = useState<{ dir: 'left' | 'right'; key: number } | null>(null);
+  const { pro } = useIsPro();
+  const [proHint, setProHint] = useState(false);
   const [notice, setNotice] = useState<string | null>(
     photoIssue ? 'Some of your photos didn’t go through. You can add them again from your profile.' : null,
   );
 
   useEffect(() => {
     if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 5000);
+    const t = setTimeout(() => {
+      setNotice(null);
+      setProHint(false);
+    }, 6000);
     return () => clearTimeout(t);
   }, [notice]);
 
@@ -54,9 +60,20 @@ export default function Discover() {
       setPushAsk((p) => ({ n: p.n + 1, name: card.firstName }));
     } else if (res.kind === 'quota') {
       setNotice(QUOTA_TEXT);
+      setProHint(true);
     } else {
       setNotice('Couldn’t send that request. Check your connection and try again.');
     }
+  }
+
+  async function undo() {
+    if (!pro) {
+      router.push('/pro');
+      return;
+    }
+    const r = await d.undo();
+    if (r === 'none') setNotice('Nobody to bring back. Skips from the last 30 days can be undone one by one.');
+    if (r === 'error') setNotice('Couldn’t undo that. Check your connection.');
   }
 
   return (
@@ -107,6 +124,11 @@ export default function Discover() {
           <Animated.View entering={FadeIn} exiting={FadeOut} accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.sheet }]}>
             <Icon name="info" size={18} color={colors.accent} />
             <Text style={[typeScale.caption, { color: colors.onSheet, flex: 1 }]}>{notice}</Text>
+            {proHint && !pro ? (
+              <PressableScale accessibilityRole="button" onPress={() => router.push('/pro')} style={styles.noticeAction}>
+                <Text style={[typeScale.label, { color: colors.accent }]}>Get Pro</Text>
+              </PressableScale>
+            ) : null}
           </Animated.View>
         ) : null}
 
@@ -147,6 +169,13 @@ export default function Discover() {
             <View style={styles.actions}>
               <PressableScale
                 accessibilityRole="button"
+                accessibilityLabel={pro ? 'Undo last skip' : 'Undo last skip, part of Pro'}
+                onPress={undo}
+                style={[styles.undo, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <Icon name="undo" size={20} color={colors.text} />
+              </PressableScale>
+              <PressableScale
+                accessibilityRole="button"
                 accessibilityLabel={`Skip ${top.firstName}`}
                 onPress={() => setFling({ dir: 'left', key: Date.now() })}
                 style={[styles.skip, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -176,6 +205,11 @@ export default function Discover() {
         visible={filtersOpen}
         initial={d.filters}
         hasLocation={d.location === 'shared' || d.location === 'granted'}
+        pro={pro}
+        onGetPro={() => {
+          setFiltersOpen(false);
+          router.push('/pro');
+        }}
         onClose={() => setFiltersOpen(false)}
         onShareLocation={d.askLocation}
         onApply={(f) => {
@@ -221,6 +255,8 @@ const styles = StyleSheet.create({
   placeholder: { borderRadius: radius.card, padding: 28, alignItems: 'center', gap: 12, minHeight: 320, justifyContent: 'center' },
   center: { textAlign: 'center' },
   actions: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  undo: { width: 48, height: 48, borderRadius: 14, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  noticeAction: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 6 },
   skip: { width: 56, height: 56, borderRadius: radius.button, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   together: { flex: 1 },
 });

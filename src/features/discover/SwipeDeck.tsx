@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { useEffect } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -17,6 +16,7 @@ import type { DiscoverCard } from '@/lib/firebase';
 import { fonts, palette, radius } from '@/theme';
 
 import { DiscoverCardView } from './DiscoverCardView';
+import { haptics } from '@/lib/haptics';
 
 type Props = {
   cards: DiscoverCard[];
@@ -83,7 +83,7 @@ function TopCard({
     if (dir === 'right') onStudyTogether(card);
     else onSkip(card);
   };
-  const tick = () => Haptics.selectionAsync().catch(() => {});
+  const tick = () => haptics.selection();
 
   function flyOut(dir: 'left' | 'right') {
     'worklet';

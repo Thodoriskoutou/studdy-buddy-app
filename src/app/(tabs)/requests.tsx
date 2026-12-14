@@ -156,6 +156,15 @@ export default function Requests() {
                 />
               ))}
             </View>
+            {!list.pro && list.locked.length > 0 ? (
+              <View style={[styles.proCard, { backgroundColor: palette.petroleumInk }]}>
+                <Text style={[typeScale.overline, { color: palette.firedCopper }]}>STUDY BUDDY PRO</Text>
+                <Text style={[typeScale.heading, { color: palette.porcelain }]}>
+                  See all {list.total} people who want to study with you
+                </Text>
+                <Button label="See all with Pro" variant="brand" onPress={() => router.push('/pro')} />
+              </View>
+            ) : null}
           </>
         ) : null}
       </ScrollView>
@@ -262,6 +271,7 @@ const styles = StyleSheet.create({
   tile: { width: '48.5%', borderRadius: 20, padding: 8, gap: 8 },
   tilePhoto: { height: 128, borderRadius: 14, overflow: 'hidden' },
   locked: { alignItems: 'center', justifyContent: 'center' },
+  proCard: { borderRadius: radius.card, padding: 20, gap: 10 },
   lock: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   tileBody: { paddingHorizontal: 6, paddingBottom: 6, gap: 6 },
   tileTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },

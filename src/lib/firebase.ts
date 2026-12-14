@@ -72,6 +72,31 @@ export const callables = {
     httpsCallable<{ matchId: string; messageId: string; accept: boolean }, { ok: true }>(functions(), 'answerSession'),
   registerPushToken: () => httpsCallable<{ token: string; platform: string }, { ok: true }>(functions(), 'registerPushToken'),
   removePushToken: () => httpsCallable<{ token: string }, { ok: true }>(functions(), 'removePushToken'),
+  syncPro: () => httpsCallable<Record<string, never>, { pro: boolean }>(functions(), 'syncPro'),
+  startBoost: () => httpsCallable<Record<string, never>, { boostUntil: number; nextAt: number }>(functions(), 'startBoost'),
+  undoSkip: () => httpsCallable<Record<string, never>, { card: DiscoverCard | null }>(functions(), 'undoSkip'),
+  setPaused: () => httpsCallable<{ paused: boolean }, { paused: boolean }>(functions(), 'setPaused'),
+  listBlocked: () =>
+    httpsCallable<Record<string, never>, { people: { uid: string; firstName: string; at: number | null }[] }>(
+      functions(),
+      'listBlocked',
+    ),
+  requestExport: () =>
+    httpsCallable<Record<string, never>, { url: string; expiresAt: number; bytes: number }>(functions(), 'requestExport'),
+  deleteAccount: () => httpsCallable<{ confirm: true }, { deleted: true }>(functions(), 'deleteAccount'),
+  listReports: () => httpsCallable<Record<string, never>, { reports: ReportItem[] }>(functions(), 'listReports'),
+  resolveReport: () =>
+    httpsCallable<{ id: string; uphold: boolean }, { suspended: boolean; upheld?: number }>(functions(), 'resolveReport'),
+};
+
+/** One open report in the admin review queue. */
+export type ReportItem = {
+  id: string;
+  reason: string;
+  details: string;
+  createdAt: number | null;
+  reported: { uid: string; firstName: string; bio: string; upheld: number };
+  messages: { from: 'reporter' | 'reported'; kind: string; text: string | null; at: string | null }[];
 };
 
 /** A request you can't see yet: only what you'd swap and the school type. */
@@ -95,6 +120,9 @@ export type Filters = {
   includeOnline: boolean;
   schoolTypes: string[];
   learn: string | null;
+  /** Pro only; the server ignores these without Pro. */
+  course?: string | null;
+  levels?: string[];
 };
 
 export type SwapFit = { score: number; theyTeachMe: string[]; iTeachThem: string[]; sharedTags: string[] };

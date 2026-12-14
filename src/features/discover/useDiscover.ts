@@ -82,7 +82,22 @@ export function useDiscover() {
     [removeCard],
   );
 
+  /** Pro: bring back the last skipped person, on top of the deck. */
+  const undo = useCallback(async (): Promise<'restored' | 'none' | 'error'> => {
+    try {
+      const { data } = await callables.undoSkip()({});
+      if (!data.card) return 'none';
+      const card = data.card;
+      cardStore.set([card]);
+      setCards((c) => [card, ...c.filter((x) => x.uid !== card.uid)]);
+      return 'restored';
+    } catch {
+      return 'error';
+    }
+  }, []);
+
   return {
+    undo,
     filters,
     setFilters,
     cards,

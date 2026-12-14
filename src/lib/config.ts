@@ -22,6 +22,13 @@ export const config = {
   functionsRegion: process.env.EXPO_PUBLIC_FUNCTIONS_REGION || 'europe-west1',
   /** App Check debug token for simulators and dev builds only. */
   appCheckDebugToken: process.env.EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN || undefined,
+  /** RevenueCat public SDK keys (Project settings › API keys). Empty = Pro can't be bought in this build. */
+  revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || '',
+  revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY || '',
+  /** Public pages linked from Settings › About. */
+  privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL || '',
+  termsUrl: process.env.EXPO_PUBLIC_TERMS_URL || '',
+  helpEmail: process.env.EXPO_PUBLIC_HELP_EMAIL || '',
   /** Must match the redirect URI registered on the Logto application. */
   redirectUri: 'app.studybuddy://callback',
 } as const;
