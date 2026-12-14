@@ -9,6 +9,7 @@ import { Icon } from '@/components/Icon';
 import { OnboardingStep } from '@/components/OnboardingStep';
 import { TAG_GROUPS } from '@/features/onboarding/data';
 import { useOnboarding } from '@/features/onboarding/OnboardingContext';
+import { submitProfile } from '@/features/onboarding/submit';
 import { fonts, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 const SHOWN_PER_GROUP = 6;
@@ -18,6 +19,8 @@ export default function TagsStep() {
   const { draft, update } = useOnboarding();
   const [on, setOn] = useState<Set<string>>(new Set(draft.tags));
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function toggle(tag: string) {
     setOn((prev) => {
@@ -28,10 +31,24 @@ export default function TagsStep() {
     });
   }
 
-  function finish(tags: string[]) {
+  async function finish(tags: string[]) {
+    if (saving) return;
     update({ tags });
-    // Phase 2: save the profile to Firestore here, then go to Discover.
-    router.replace('/discover');
+    setSaving(true);
+    setError(null);
+    const res = await submitProfile({ ...draft, tags });
+    setSaving(false);
+    if (res.ok) {
+      router.replace('/discover');
+      return;
+    }
+    setError(
+      {
+        underage: 'Study Buddy is only for people aged 18 and over, so we can’t create your account.',
+        invalid: 'Something in your profile needs another look. Go back and check each step.',
+        network: 'We couldn’t save your profile. Check your connection and try again.',
+      }[res.error],
+    );
   }
 
   const count = on.size;
@@ -45,9 +62,17 @@ export default function TagsStep() {
         </>
       }
       subtitle="Optional. Helps us find people you'll enjoy studying with."
-      continueLabel={count > 0 ? `Start discovering · ${count} ${count === 1 ? 'tag' : 'tags'}` : 'Start discovering'}
+      continueLabel={
+        saving ? 'Saving…' : count > 0 ? `Start discovering · ${count} ${count === 1 ? 'tag' : 'tags'}` : 'Start discovering'
+      }
+      canContinue={!saving}
       onContinue={() => finish([...on])}
       onSkip={() => finish([])}>
+      {error ? (
+        <View accessibilityRole="alert" style={[styles.error, { backgroundColor: colors.dangerBg }]}>
+          <Text style={[typeScale.label, { color: colors.danger, fontFamily: fonts.body }]}>{error}</Text>
+        </View>
+      ) : null}
       {TAG_GROUPS.map((g) => {
         const expanded = open[g.title];
         const shown = expanded ? g.tags : g.tags.filter((t, i) => i < SHOWN_PER_GROUP || on.has(t));
@@ -81,6 +106,7 @@ export default function TagsStep() {
 
 const styles = StyleSheet.create({
   group: { gap: 10 },
+  error: { padding: 14, borderRadius: radius.input },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   more: {
     minHeight: 38,

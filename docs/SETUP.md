@@ -1,0 +1,63 @@
+# Setting up Logto and Firebase
+
+Phase 2 code is ready, but it needs a Logto tenant and a Firebase project. This is the one-time setup. Nothing here is a secret you paste into chat: the values below are public identifiers, and the only real secrets (Apple and Google client secrets) stay inside Logto.
+
+The app's bundle id / package name is `app.studybuddy`. Change it in `app.json` **before** step 2 if you want a different one; it is hard to change after the app is in the stores.
+
+## 1. Firebase project
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project (e.g. `study-buddy`). Analytics: off.
+2. Upgrade to **Blaze** and set budget alerts at **€1** and **€10** (Google Cloud console › Billing › Budgets & alerts).
+3. **Firestore**: create the database in **`eur3` (Europe)**, production mode.
+4. **Storage**: create the default bucket in an EU location.
+5. **Authentication**: click Get started. No sign-in providers need enabling; the app signs in with custom tokens from `exchangeToken`.
+6. **App Check**: register the iOS app with App Attest and the Android app with Play Integrity. For development builds, add a debug token and put it in `.env` as `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN`.
+7. Project settings › Your apps: add an **iOS app** and an **Android app** with id `app.studybuddy`. Download `GoogleService-Info.plist` and `google-services.json` into the repo root (they are git-ignored).
+8. Put your project id in `.firebaserc` instead of `REPLACE_WITH_FIREBASE_PROJECT_ID`.
+
+## 2. Logto tenant
+
+1. In [Logto Cloud](https://cloud.logto.io), create a tenant in the **EU** region. Turn on 2FA for your Logto account.
+2. **Connectors › Social**: add **Apple** and **Google** (each needs credentials from Apple Developer and Google Cloud; Logto's connector pages walk through it). No other connectors.
+3. **API resources**: create one with identifier `https://api.studybuddy.app`, access token lifetime 3600 seconds.
+4. **Applications**: create a **Native** app.
+   - Redirect URI: `app.studybuddy://callback`
+   - Post sign-out redirect URI: `app.studybuddy://callback`
+   - Refresh token: rotation on.
+5. Copy the tenant endpoint (e.g. `https://abc123.logto.app`) and the app ID.
+
+## 3. Configure the code
+
+```bash
+cp .env.example .env               # fill in EXPO_PUBLIC_LOGTO_ENDPOINT and EXPO_PUBLIC_LOGTO_APP_ID
+echo "LOGTO_ENDPOINT=https://abc123.logto.app" > functions/.env.<your-project-id>
+```
+
+## 4. Deploy the backend
+
+```bash
+cd functions && npm install && cd ..
+npx --prefix functions firebase login
+npx --prefix functions firebase deploy --only firestore,storage,functions
+```
+
+Then in Google Cloud console › Firestore › TTL, add a TTL policy on collection `rateLimits`, field `expireAt`.
+
+## 5. Run the app
+
+React Native Firebase needs a development build (Expo Go can't load it):
+
+```bash
+npx expo run:ios       # on a Mac with Xcode
+npx expo run:android   # with Android Studio
+# or in the cloud:
+npx eas-cli@latest build --profile development
+```
+
+## Tests
+
+```bash
+npm test                         # app unit tests
+cd functions && npm test         # function unit tests
+cd functions && npm run test:rules   # Firestore + Storage rules in the emulator (needs Java 21+)
+```

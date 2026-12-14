@@ -1,0 +1,85 @@
+rules_version = '2';
+
+// Study Buddy Firestore rules (security plan, "Data access").
+// Deny by default. The app reads only its own data and the people it is
+// matched with; anything that affects someone else goes through a Cloud Function.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function pairOf(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function matchedWith(uid) {
+      return signedIn() && exists(/databases/$(db)/documents/matches/$(pairOf(request.auth.uid, uid)));
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function textOk(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    // Private: birthdate, settings, account status.
+    // Created by completeOnboarding; the owner may change only their settings.
+    match /users/{uid} {
+      allow read: if isMe(uid);
+      allow update: if isMe(uid) && onlyChanges(['settings']) && request.resource.data.settings is map;
+      allow create, delete: if false;
+
+      match /blocks/{other} {
+        allow read, delete: if isMe(uid);
+        allow create: if isMe(uid) && other != uid;
+      }
+    }
+
+    // Public card. Age, photos and verification are written only by functions.
+    match /profiles/{uid} {
+      function validEdit() {
+        let d = request.resource.data;
+        return textOk(d.firstName, 40)
+          && textOk(d.school, 80) && textOk(d.programme, 80)
+          && d.bio is string && d.bio.size() <= 500
+          && d.strong is list && d.strong.size() >= 1 && d.strong.size() <= 8
+          && d.weak is list && d.weak.size() >= 1 && d.weak.size() <= 8
+          && d.tags is list && d.tags.size() <= 40;
+      }
+      allow read: if isMe(uid) || matchedWith(uid);
+      allow update: if isMe(uid) && validEdit()
+        && onlyChanges(['firstName', 'schoolType', 'school', 'programme', 'level', 'strong', 'weak', 'tags', 'bio']);
+      allow create, delete: if false;
+    }
+
+    // Study requests: written only by sendRequest / respondToRequest.
+    match /requests/{id} {
+      allow read: if signedIn() && request.auth.uid in [resource.data.from, resource.data.to];
+    }
+
+    match /matches/{pairId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      match /messages/{msgId} {
+        function m() { return get(/databases/$(db)/documents/matches/$(pairId)).data; }
+        allow read: if signedIn() && request.auth.uid in m().members;
+        allow create: if signedIn() && request.auth.uid in m().members
+          && m().status == 'active'
+          && request.resource.data.keys().hasOnly(['sender', 'text', 'createdAt'])
+          && request.resource.data.sender == request.auth.uid
+          && textOk(request.resource.data.text, 2000)
+          && request.resource.data.createdAt == request.time;
+      }
+    }
+
+    // Pro status, written only by the RevenueCat webhook.
+    match /entitlements/{uid} {
+      allow read: if isMe(uid);
+    }
+
+    match /reports/{id} {
+      allow create: if signedIn() && request.resource.data.reporter == request.auth.uid
+        && request.resource.data.keys().hasOnly(['reporter', 'reported', 'reason', 'details', 'createdAt'])
+        && request.resource.data.reported is string && request.resource.data.reported != request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 40
+        && request.resource.data.get('details', '') is string && request.resource.data.get('details', '').size() <= 1000
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // locations/{uid}, rateLimits/{id} and everything else: server only (no rule = denied).
+  }
+}

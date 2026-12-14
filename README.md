@@ -17,12 +17,13 @@ npm install
 npx expo start
 ```
 
-Then open it in a development build or Expo Go on your phone (press `i` or `a` for a simulator).
+Sign-in and Firebase need a development build and a Logto + Firebase setup: see [docs/SETUP.md](docs/SETUP.md).
 
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
 npm test           # unit tests
+cd functions && npm test && npm run test:rules   # functions and rules
 ```
 
 ## Layout
@@ -41,9 +42,17 @@ src/
 
 ## Build phases
 
-1. Scaffold, theme, navigation, onboarding screens (this phase)
-2. Logto sign-in, `exchangeToken` function, Firestore profile writes, photo pipeline
-3. Discover, requests, matches, chat, location distance filter
-4. Pro (RevenueCat), settings, delete and export data, launch checks
+1. Scaffold, theme, navigation, onboarding screens (done)
+2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (this phase)
+3. Photo pipeline, profiles, Discover, location distance filter
+4. Requests, matches, chat, notifications
+5. Pro (RevenueCat), settings, safety, delete and export data
+6. Polish, security review, store submission
 
-Secrets (Firebase, Logto, RevenueCat keys) never go in git; see `.env.example` once phase 2 adds it.
+Secrets never go in git. App configuration lives in `.env` (see `.env.example`); function settings in `functions/.env.<project>`.
+
+```
+functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboarding
+firestore.rules   Firestore security rules, tested in functions/test/rules
+storage.rules     Storage security rules
+```

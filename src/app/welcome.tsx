@@ -9,20 +9,28 @@ import { Highlight } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { SwapTicket } from '@/components/SwapTicket';
-import { signIn, type Provider } from '@/lib/auth';
+import { SignInCancelled, signIn, type Provider } from '@/lib/auth';
 import { HELP_URL, PRIVACY_URL, TERMS_URL, openLink } from '@/lib/links';
 import { fonts, gutter, palette, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 export default function Welcome() {
   const { colors } = useTheme();
   const [busy, setBusy] = useState<Provider | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function onSignIn(provider: Provider) {
     if (busy) return;
     setBusy(provider);
+    setError(null);
     try {
       const { isNewUser } = await signIn(provider);
-      router.push(isNewUser ? '/onboarding/name' : '/discover');
+      if (isNewUser) router.push('/onboarding/name');
+      else router.replace('/discover');
+    } catch (e) {
+      if (!(e instanceof SignInCancelled)) {
+        setError('We couldn’t sign you in. Check your connection and try again.');
+        if (__DEV__) console.warn('[signIn]', e);
+      }
     } finally {
       setBusy(null);
     }
@@ -69,6 +77,11 @@ export default function Welcome() {
             disabled={busy !== null && busy !== 'google'}
             onPress={() => onSignIn('google')}
           />
+          {error ? (
+            <Text accessibilityRole="alert" style={[typeScale.label, styles.error, { color: palette.copperLight }]}>
+              {error}
+            </Text>
+          ) : null}
           <Text style={[typeScale.overline, styles.legal, { color: colors.onSheetSecondary }]}>
             You must be 18 or older. By continuing you agree to our{' '}
             <Text accessibilityRole="link" style={[styles.legalLink, { color: colors.onSheet }]} onPress={() => openLink(TERMS_URL)}>
@@ -122,6 +135,7 @@ const styles = StyleSheet.create({
   sheet: { borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet },
   sheetInner: { paddingHorizontal: gutter, paddingTop: 22, paddingBottom: 12, gap: 10 },
   legal: { fontFamily: fonts.body, lineHeight: 18, textAlign: 'center', marginTop: 6 },
+  error: { textAlign: 'center', fontFamily: fonts.body },
   legalLink: { textDecorationLine: 'underline' },
   trouble: { minHeight: minTouch, textAlign: 'center', textAlignVertical: 'center', paddingVertical: 13, fontFamily: fonts.overline },
 });

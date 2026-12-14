@@ -47,3 +47,13 @@ example
 .env.*
 !.env.example
 service-account*.json
+
+# Firebase app config (project-specific; provided locally or as EAS file secrets)
+GoogleService-Info.plist
+google-services.json
+
+# Firebase
+functions/lib/
+functions/node_modules/
+*-debug.log
+.firebase/

@@ -8,7 +8,9 @@
     "scheme": "app.studybuddy",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "app.studybuddy",
+      "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +19,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "app.studybuddy"
     },
     "web": {
       "output": "static",
@@ -38,13 +41,24 @@
         }
       ],
       "expo-font",
-      "expo-secure-store",
       [
         "expo-image-picker",
         {
           "photosPermission": "Study Buddy uses your photos so you can add them to your profile.",
           "cameraPermission": false,
           "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "@react-native-firebase/app-check",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          }
         }
       ]
     ],
