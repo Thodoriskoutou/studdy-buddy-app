@@ -83,4 +83,10 @@ describe('rankFeed', () => {
     expect(rankFeed(me, list, { ...anywhere, schoolTypes: ['bootcamp'] }, new Set()).map((c) => c.uid)).toEqual(['boot']);
     expect(rankFeed(me, list, { ...anywhere, learn: 'physics' }, new Set())).toHaveLength(0);
   });
+
+  it('puts people who already asked me first', () => {
+    const list = [person('swap'), person('oneway', { weak: ['Physics'] })];
+    const cards = rankFeed(me, list, anywhere, new Set(), 20, new Set(['oneway']));
+    expect(cards.map((c) => c.uid)).toEqual(['oneway', 'swap']);
+  });
 });

@@ -32,6 +32,7 @@ beforeEach(async () => {
   await env.clearStorage();
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'matches/leo_maya'), { members: ['leo', 'maya'], status: 'active' });
+    await setDoc(doc(ctx.firestore(), 'matches/maya_tom'), { members: ['maya', 'tom'], status: 'blocked' });
     await uploadBytes(ref(ctx.storage(), 'photos/maya/p1.jpg'), jpeg, { contentType: 'image/jpeg' });
   });
 });
@@ -61,6 +62,7 @@ describe('clean photos', () => {
     await assertFails(getBytes(ref(storageAs('sara'), 'photos/maya/p1.jpg')));
     await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), 'photos/maya/p1.jpg')));
   });
+  it('a blocked match loses access', () => assertFails(getBytes(ref(storageAs('tom'), 'photos/maya/p1.jpg'))));
   it('the app never writes photos/', () =>
     assertFails(uploadBytes(ref(storageAs('maya'), 'photos/maya/p2.jpg'), jpeg, { contentType: 'image/jpeg' })));
 });

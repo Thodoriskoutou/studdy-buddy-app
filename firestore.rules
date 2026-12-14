@@ -8,8 +8,10 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
     function pairOf(a, b) { return a < b ? a + '_' + b : b + '_' + a; }
+    function matchPath(uid) { return /databases/$(db)/documents/matches/$(pairOf(request.auth.uid, uid)); }
+    // Only an active match opens a profile; a block closes it straight away.
     function matchedWith(uid) {
-      return signedIn() && exists(/databases/$(db)/documents/matches/$(pairOf(request.auth.uid, uid)));
+      return signedIn() && exists(matchPath(uid)) && get(matchPath(uid)).data.status == 'active';
     }
     function onlyChanges(keys) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
@@ -55,18 +57,19 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid in [resource.data.from, resource.data.to];
     }
 
+    // Matches, messages and study sessions are written by functions
+    // (sendRequest, respondToRequest, sendMessage, proposeSession, answerSession).
     match /matches/{pairId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
+      // A member may only mark the chat as read for themselves.
+      allow update: if signedIn() && request.auth.uid in resource.data.members
+        && onlyChanges(['read'])
+        && request.resource.data.read.diff(resource.data.read).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.read[request.auth.uid] == request.time;
 
       match /messages/{msgId} {
-        function m() { return get(/databases/$(db)/documents/matches/$(pairId)).data; }
-        allow read: if signedIn() && request.auth.uid in m().members;
-        allow create: if signedIn() && request.auth.uid in m().members
-          && m().status == 'active'
-          && request.resource.data.keys().hasOnly(['sender', 'text', 'createdAt'])
-          && request.resource.data.sender == request.auth.uid
-          && textOk(request.resource.data.text, 2000)
-          && request.resource.data.createdAt == request.time;
+        allow read: if signedIn() && request.auth.uid in get(/databases/$(db)/documents/matches/$(pairId)).data.members;
+        allow write: if false;
       }
     }
 
@@ -84,6 +87,6 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
     }
 
-    // locations/{uid}, rateLimits/{id} and everything else: server only (no rule = denied).
+    // locations, pushTokens, rateLimits and everything else: server only (no rule = denied).
   }
 }

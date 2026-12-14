@@ -46,7 +46,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'profiles/maya'), profile);
     await setDoc(doc(db, 'profiles/leo'), { ...profile, firstName: 'Leo' });
     await setDoc(doc(db, 'profiles/sara'), { ...profile, firstName: 'Sara' });
-    await setDoc(doc(db, 'matches/leo_maya'), { members: ['leo', 'maya'], status: 'active' });
+    await setDoc(doc(db, 'matches/leo_maya'), { members: ['leo', 'maya'], status: 'active', read: { leo: 1, maya: 1 } });
+    await setDoc(doc(db, 'matches/leo_maya/messages/m0'), { kind: 'text', sender: 'leo', text: 'Hi!' });
+    await setDoc(doc(db, 'requests/sara_maya'), { from: 'sara', to: 'maya', status: 'pending' });
     await setDoc(doc(db, 'matches/leo_sara'), { members: ['leo', 'sara'], status: 'blocked' });
     await setDoc(doc(db, 'entitlements/maya'), { pro: false });
     await setDoc(doc(db, 'locations/maya'), { cell: 'sx3abc' });
@@ -120,26 +122,43 @@ describe('profiles', () => {
 });
 
 describe('matches and messages', () => {
-  it('members can read their match', () => assertSucceeds(getDoc(doc(as('maya'), 'matches/leo_maya'))));
-  it('others cannot', () => assertFails(getDoc(doc(as('sara'), 'matches/leo_maya'))));
-  it('members can send a message as themselves', () =>
-    assertSucceeds(
-      setDoc(doc(as('maya'), 'matches/leo_maya/messages/m1'), { sender: 'maya', text: 'Library at 5?', createdAt: serverTimestamp() }),
-    ));
-  it('cannot send as someone else, empty, or extra fields', async () => {
-    const db = as('maya');
-    await assertFails(setDoc(doc(db, 'matches/leo_maya/messages/m2'), { sender: 'leo', text: 'hi', createdAt: serverTimestamp() }));
-    await assertFails(setDoc(doc(db, 'matches/leo_maya/messages/m3'), { sender: 'maya', text: '', createdAt: serverTimestamp() }));
-    await assertFails(
-      setDoc(doc(db, 'matches/leo_maya/messages/m4'), { sender: 'maya', text: 'hi', createdAt: serverTimestamp(), read: true }),
-    );
+  it('members can read their match and messages', async () => {
+    await assertSucceeds(getDoc(doc(as('maya'), 'matches/leo_maya')));
+    await assertSucceeds(getDoc(doc(as('maya'), 'matches/leo_maya/messages/m0')));
   });
-  it('no messages in a blocked match', () =>
-    assertFails(setDoc(doc(as('sara'), 'matches/leo_sara/messages/m1'), { sender: 'sara', text: 'hi', createdAt: serverTimestamp() })));
-  it('non-members cannot write', () =>
-    assertFails(setDoc(doc(as('sara'), 'matches/leo_maya/messages/m1'), { sender: 'sara', text: 'hi', createdAt: serverTimestamp() })));
+  it('others cannot', async () => {
+    await assertFails(getDoc(doc(as('sara'), 'matches/leo_maya')));
+    await assertFails(getDoc(doc(as('sara'), 'matches/leo_maya/messages/m0')));
+  });
+  it('a blocked match no longer opens the other profile', () => assertFails(getDoc(doc(as('sara'), 'profiles/leo'))));
+  it('messages are written only by functions', async () => {
+    await assertFails(
+      setDoc(doc(as('maya'), 'matches/leo_maya/messages/m1'), { sender: 'maya', text: 'Library at 5?', createdAt: serverTimestamp() }),
+    );
+    await assertFails(updateDoc(doc(as('leo'), 'matches/leo_maya/messages/m0'), { text: 'edited' }));
+    await assertFails(deleteDoc(doc(as('leo'), 'matches/leo_maya/messages/m0')));
+  });
+  it('a member can mark the chat read for themselves only', async () => {
+    await assertSucceeds(updateDoc(doc(as('maya'), 'matches/leo_maya'), { 'read.maya': serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('maya'), 'matches/leo_maya'), { 'read.leo': serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('maya'), 'matches/leo_maya'), { 'read.maya': 5 }));
+    await assertFails(updateDoc(doc(as('maya'), 'matches/leo_maya'), { status: 'ended', 'read.maya': serverTimestamp() }));
+    await assertFails(updateDoc(doc(as('sara'), 'matches/leo_maya'), { 'read.sara': serverTimestamp() }));
+  });
   it('the app cannot create matches', () =>
     assertFails(setDoc(doc(as('sara'), 'matches/maya_sara'), { members: ['maya', 'sara'], status: 'active' })));
+});
+
+describe('requests', () => {
+  it('sender and receiver can read', async () => {
+    await assertSucceeds(getDoc(doc(as('sara'), 'requests/sara_maya')));
+    await assertSucceeds(getDoc(doc(as('maya'), 'requests/sara_maya')));
+  });
+  it('others cannot, and nobody writes from the app', async () => {
+    await assertFails(getDoc(doc(as('leo'), 'requests/sara_maya')));
+    await assertFails(updateDoc(doc(as('maya'), 'requests/sara_maya'), { status: 'accepted' }));
+    await assertFails(setDoc(doc(as('maya'), 'requests/maya_leo'), { from: 'maya', to: 'leo', status: 'pending' }));
+  });
 });
 
 describe('server-only data', () => {
@@ -151,7 +170,11 @@ describe('server-only data', () => {
     await assertFails(getDoc(doc(as('maya'), 'locations/maya')));
     await assertFails(setDoc(doc(as('maya'), 'locations/maya'), { cell: 'u0abc1' }));
   });
-  it('rate limit counters are closed', () => assertFails(getDoc(doc(as('maya'), 'rateLimits/abc'))));
+  it('rate limit counters and push tokens are closed', async () => {
+    await assertFails(getDoc(doc(as('maya'), 'rateLimits/abc')));
+    await assertFails(getDoc(doc(as('maya'), 'pushTokens/maya')));
+    await assertFails(setDoc(doc(as('maya'), 'pushTokens/maya'), { tokens: [] }));
+  });
 });
 
 describe('reports', () => {
