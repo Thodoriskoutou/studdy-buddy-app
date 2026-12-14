@@ -51,8 +51,8 @@ src/
 2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (done)
 3. Photo pipeline, profiles, Discover, location distance filter (done)
 4. Requests, matches, chat, study sessions, push notifications (done)
-5. Pro (RevenueCat), settings, report review, delete and export data (this phase)
-6. Polish, security review, store submission
+5. Pro (RevenueCat), settings, report review, delete and export data (done)
+6. Polish, security review, privacy policy and terms, store setup (this phase; releasing: docs/STORE.md)
 
 Secrets never go in git. App configuration lives in `.env` (see `.env.example`); function settings in `functions/.env.<project>`.
 
@@ -62,7 +62,10 @@ functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboard
                   sendRequest, listRequests, revealRequest, respondToRequest, sendMessage,
                   proposeSession, answerSession, registerPushToken, removePushToken, onBlock,
                   revenueCatWebhook, syncPro, startBoost, undoSkip, setPaused, listBlocked,
-                  requestExport, deleteAccount, onReport, listReports, resolveReport
+                  requestExport, deleteAccount, adminDeleteAccount, onReport, listReports,
+                  resolveReport
 firestore.rules   Firestore security rules, tested in functions/test/rules
 storage.rules     Storage security rules
+site/             Privacy policy, terms, help and account deletion pages (Firebase Hosting)
+eas.json          EAS build and submit profiles
 ```

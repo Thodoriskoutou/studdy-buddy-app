@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
+import { TextField } from '@/components/TextField';
 import { callables, type ReportItem } from '@/lib/firebase';
 import { gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
@@ -74,7 +75,12 @@ export default function Admin() {
             }}
           />
         }
-        ListHeaderComponent={error ? <Text style={[typeScale.caption, { color: colors.danger }]}>{error}</Text> : undefined}
+        ListHeaderComponent={
+          <View style={styles.headerBlock}>
+            <DeleteOnRequest />
+            {error ? <Text style={[typeScale.caption, { color: colors.danger }]}>{error}</Text> : null}
+          </View>
+        }
         ListEmptyComponent={
           reports === null && !error ? (
             <ActivityIndicator color={colors.text} />
@@ -132,7 +138,60 @@ export default function Admin() {
   );
 }
 
+/**
+ * Deletion requested by email (the /delete-account page). Find the uid in
+ * Firebase console › Authentication after confirming who is asking.
+ */
+function DeleteOnRequest() {
+  const { colors } = useTheme();
+  const [uid, setUid] = useState('');
+  const [armed, setArmed] = useState(false);
+  const [state, setState] = useState<string | null>(null);
+
+  async function run() {
+    setState('Deleting…');
+    try {
+      await callables.adminDeleteAccount()({ uid: uid.trim() });
+      setState('Deleted. Reply to the person to confirm.');
+      setUid('');
+    } catch {
+      setState('Couldn’t delete. Check the uid and try again.');
+    } finally {
+      setArmed(false);
+    }
+  }
+
+  return (
+    <View style={[styles.card, { backgroundColor: colors.surface }]}>
+      <Text style={[typeScale.heading, { color: colors.text }]}>Delete an account on request</Text>
+      <Text style={[typeScale.caption, { color: colors.textSecondary }]}>
+        For deletion requests by email. Confirm who is asking first; this can’t be undone.
+      </Text>
+      <TextField
+        placeholder="User id"
+        value={uid}
+        autoCapitalize="none"
+        autoCorrect={false}
+        onChangeText={(t) => {
+          setUid(t);
+          setArmed(false);
+        }}
+      />
+      <PressableScale
+        accessibilityRole="button"
+        disabled={uid.trim().length < 6}
+        onPress={() => (armed ? run() : setArmed(true))}
+        style={[styles.action, { backgroundColor: colors.danger, borderColor: colors.danger, opacity: uid.trim().length < 6 ? 0.5 : 1 }]}
+      >
+        <Text style={[typeScale.label, { color: '#FFFFFF' }]}>{armed ? 'Tap again to delete for good' : 'Delete this account'}</Text>
+      </PressableScale>
+      {state ? <Text style={[typeScale.caption, { color: colors.textSecondary }]}>{state}</Text> : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  headerBlock: { gap: 12, marginBottom: 4 },
   screen: { flex: 1 },
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: gutter - 8, paddingBottom: 8 },

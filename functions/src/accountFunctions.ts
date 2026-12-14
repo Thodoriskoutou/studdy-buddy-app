@@ -9,7 +9,7 @@ import { defineSecret, defineString } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { EXPORT_LINK_DAYS, EXPORTS_PER_DAY, otherPerson, pick, README, toPlain } from './account.js';
-import { limit, requireUid } from './common.js';
+import { limit, requireAdmin, requireString, requireUid } from './common.js';
 import { REVENUECAT_API_KEY } from './proFunctions.js';
 
 const LOGTO_ENDPOINT = defineString('LOGTO_ENDPOINT');
@@ -195,58 +195,81 @@ export const deleteAccount = onCall(
     const uid = requireUid(request.auth?.uid);
     if (request.data?.confirm !== true) throw new HttpsError('invalid-argument', 'Please confirm.');
     await limit(`delete:${uid}`, 5, 3600);
-    const failed: string[] = [];
-    const step = async (name: string, fn: () => Promise<unknown>) => {
-      try {
-        await fn();
-      } catch (e) {
-        failed.push(name);
-        logger.error('deleteAccount step failed', { step: name, error: String(e) });
-      }
-    };
+    await deleteUserData(uid);
+    return { deleted: true };
+  },
+);
 
-    await users().doc(uid).set({ status: 'deleting' }, { merge: true });
-    // Hide from everyone straight away.
-    await step('profile', () => profiles().doc(uid).delete());
-
-    await step('matches', async () => {
-      const ms = await db.collection('matches').where('members', 'array-contains', uid).get();
-      for (const m of ms.docs) await db.recursiveDelete(m.ref);
-    });
-    await step('requests', async () => {
-      for (const field of ['from', 'to'] as const) {
-        const rs = await db.collection('requests').where(field, '==', uid).get();
-        const writer = db.bulkWriter();
-        rs.docs.forEach((d) => writer.delete(d.ref));
-        await writer.close();
-      }
-    });
-    await step('reports', async () => {
-      const rs = await db.collection('reports').where('reporter', '==', uid).get();
-      const writer = db.bulkWriter();
-      rs.docs.forEach((d) => writer.update(d.ref, { reporter: 'deleted-account' }));
-      await writer.close();
-    });
-    await step('records', async () => {
-      await Promise.all(
-        ['locations', 'pushTokens', 'entitlements'].map((c) => db.collection(c).doc(uid).delete()),
-      );
-    });
-    await step('files', async () => {
-      const bucket = getStorage().bucket();
-      await Promise.all(['photos', 'uploads', 'exports'].map((p) => bucket.deleteFiles({ prefix: `${p}/${uid}/` })));
-    });
-    await step('revenuecat', () => (isEmulator ? Promise.resolve() : deleteRevenueCatCustomer(uid)));
-    await step('logto', () => (isEmulator ? Promise.resolve() : deleteLogtoUser(uid)));
-    await step('user', () => db.recursiveDelete(users().doc(uid)));
-
-    if (failed.length > 0) {
-      // Kept so the data controller can finish the job by hand within 30 days.
-      await db.collection('deletionFollowUps').doc(uid).set({ failed, at: FieldValue.serverTimestamp() });
+/** Deletes everything about `uid` (shared by deleteAccount and the admin request path). */
+async function deleteUserData(uid: string) {
+  const failed: string[] = [];
+  const step = async (name: string, fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e) {
+      failed.push(name);
+      logger.error('deleteAccount step failed', { step: name, error: String(e) });
     }
-    await getAuth()
-      .deleteUser(uid)
-      .catch((e) => logger.error('deleteAccount auth', { error: String(e) }));
+  };
+
+  await users().doc(uid).set({ status: 'deleting' }, { merge: true });
+  // Hide from everyone straight away.
+  await step('profile', () => profiles().doc(uid).delete());
+
+  await step('matches', async () => {
+    const ms = await db.collection('matches').where('members', 'array-contains', uid).get();
+    for (const m of ms.docs) await db.recursiveDelete(m.ref);
+  });
+  await step('requests', async () => {
+    for (const field of ['from', 'to'] as const) {
+      const rs = await db.collection('requests').where(field, '==', uid).get();
+      const writer = db.bulkWriter();
+      rs.docs.forEach((d) => writer.delete(d.ref));
+      await writer.close();
+    }
+  });
+  await step('reports', async () => {
+    const rs = await db.collection('reports').where('reporter', '==', uid).get();
+    const writer = db.bulkWriter();
+    rs.docs.forEach((d) => writer.update(d.ref, { reporter: 'deleted-account' }));
+    await writer.close();
+  });
+  await step('records', async () => {
+    await Promise.all(
+      ['locations', 'pushTokens', 'entitlements'].map((c) => db.collection(c).doc(uid).delete()),
+    );
+  });
+  await step('files', async () => {
+    const bucket = getStorage().bucket();
+    await Promise.all(['photos', 'uploads', 'exports'].map((p) => bucket.deleteFiles({ prefix: `${p}/${uid}/` })));
+  });
+  await step('revenuecat', () => (isEmulator ? Promise.resolve() : deleteRevenueCatCustomer(uid)));
+  await step('logto', () => (isEmulator ? Promise.resolve() : deleteLogtoUser(uid)));
+  await step('user', () => db.recursiveDelete(users().doc(uid)));
+
+  if (failed.length > 0) {
+    // Kept so the data controller can finish the job by hand within 30 days.
+    await db.collection('deletionFollowUps').doc(uid).set({ failed, at: FieldValue.serverTimestamp() });
+  }
+  await getAuth()
+    .deleteUser(uid)
+    .catch((e) => logger.error('deleteAccount auth', { error: String(e) }));
+}
+
+/**
+ * Deletion requested without the app (privacy policy, /delete-account):
+ * an admin runs it after confirming who is asking.
+ */
+export const adminDeleteAccount = onCall(
+  { enforceAppCheck, timeoutSeconds: 300, memory: '512MiB', secrets: [LOGTO_M2M_SECRET, REVENUECAT_API_KEY] },
+  async (request) => {
+    const admin = requireUid(request.auth?.uid);
+    await requireAdmin(admin);
+    const uid = requireString(request.data?.uid, 'uid');
+    if (uid === admin) throw new HttpsError('invalid-argument', 'Use Settings › Delete account for your own account.');
+    await limit(`adminDelete:${admin}`, 20, 3600);
+    await deleteUserData(uid);
+    logger.info('adminDeleteAccount', { by: admin, uid });
     return { deleted: true };
   },
 );

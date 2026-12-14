@@ -7,7 +7,7 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { requireAdmin, requireString, requireUid } from './common.js';
-import { EVIDENCE_DAYS, evidenceFrom, REPORTS_PER_DAY, shouldSuspend } from './moderation.js';
+import { EVIDENCE_DAYS, evidenceFrom, REPORT_KEEP_DAYS, REPORTS_PER_DAY, shouldSuspend } from './moderation.js';
 
 const reports = () => db.collection('reports');
 
@@ -86,7 +86,13 @@ export const resolveReport = onCall({ enforceAppCheck }, async (request) => {
   const ref = reports().doc(id);
   const report = await ref.get();
   if (!report.exists || report.get('status') !== 'open') throw new HttpsError('not-found', 'Already handled.');
-  await ref.update({ status: uphold ? 'upheld' : 'dismissed', resolvedBy: admin, resolvedAt: FieldValue.serverTimestamp() });
+  await ref.update({
+    status: uphold ? 'upheld' : 'dismissed',
+    resolvedBy: admin,
+    resolvedAt: FieldValue.serverTimestamp(),
+    // Privacy policy: reports are kept up to 12 months after they are resolved (TTL on expireAt).
+    expireAt: Timestamp.fromMillis(Date.now() + REPORT_KEEP_DAYS * 86_400_000),
+  });
   if (!uphold) return { suspended: false };
 
   const reported = report.get('reported') as string;

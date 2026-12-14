@@ -84,6 +84,7 @@ export const callables = {
   requestExport: () =>
     httpsCallable<Record<string, never>, { url: string; expiresAt: number; bytes: number }>(functions(), 'requestExport'),
   deleteAccount: () => httpsCallable<{ confirm: true }, { deleted: true }>(functions(), 'deleteAccount'),
+  adminDeleteAccount: () => httpsCallable<{ uid: string }, { deleted: true }>(functions(), 'adminDeleteAccount'),
   listReports: () => httpsCallable<Record<string, never>, { reports: ReportItem[] }>(functions(), 'listReports'),
   resolveReport: () =>
     httpsCallable<{ id: string; uphold: boolean }, { suspended: boolean; upheld?: number }>(functions(), 'resolveReport'),

@@ -17,12 +17,17 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
     }
     function textOk(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    // Known switches only, each a true/false (Settings: notifications, pause, haptics).
+    function validSettings(s) {
+      return s is map && s.keys().hasOnly(['push', 'paused', 'haptics'])
+        && s.get('push', true) is bool && s.get('paused', false) is bool && s.get('haptics', true) is bool;
+    }
 
     // Private: birthdate, settings, account status.
     // Created by completeOnboarding; the owner may change only their settings.
     match /users/{uid} {
       allow read: if isMe(uid);
-      allow update: if isMe(uid) && onlyChanges(['settings']) && request.resource.data.settings is map;
+      allow update: if isMe(uid) && onlyChanges(['settings']) && validSettings(request.resource.data.settings);
       allow create, delete: if false;
 
       // Blocking is instant and silent: the other person is never told.

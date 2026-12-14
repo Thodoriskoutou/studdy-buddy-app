@@ -28,7 +28,12 @@ export default function Welcome() {
       else router.replace('/discover');
     } catch (e) {
       if (!(e instanceof SignInCancelled)) {
-        setError('We couldn’t sign you in. Check your connection and try again.');
+        const code = String((e as { code?: string }).code ?? '');
+        setError(
+          code.includes('permission-denied')
+            ? 'This account is suspended after reports from other students. If you think this is a mistake, tap “Trouble signing in?”.'
+            : 'We couldn’t sign you in. Check your connection and try again.',
+        );
         if (__DEV__) console.warn('[signIn]', e);
       }
     } finally {

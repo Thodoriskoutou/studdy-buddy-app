@@ -83,7 +83,12 @@ npx --prefix functions firebase functions:secrets:set LOGTO_M2M_SECRET        # 
 4. **TTL policies** (Google Cloud console › Firestore › TTL): collection `reportEvidence`, field `expireAt`. Reported chats are then removed after 30 days.
 5. **Storage lifecycle** for data exports (Cloud Storage › your bucket › Lifecycle › Add rule): delete objects with prefix `exports/` older than 8 days. Links last 7 days.
 6. **Deletion follow-ups**: if any step of Delete account fails (for example Logto was down), the uid lands in `deletionFollowUps`. Check that collection weekly and finish those by hand; GDPR gives you 30 days.
-7. **About links**: set `EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_HELP_EMAIL` in `.env`. Until then Settings shows "Coming soon". The privacy policy itself is part of phase 6.
+7. **Website**: the privacy policy, terms, help and account-deletion pages are in `site/` and deploy with Firebase Hosting (phase 6, see STORE.md). Set `EXPO_PUBLIC_SITE_URL` to that address.
+8. **Report retention**: add a second TTL policy on collection `reports`, field `expireAt`. Resolved reports are then removed after 12 months, as the privacy policy says.
+
+### Launch (phase 6)
+
+See [STORE.md](STORE.md) for the legal pages, EAS builds, store listings, age ratings and privacy labels, and [SECURITY-REVIEW.md](SECURITY-REVIEW.md) for the pre-launch review.
 
 ## 5. Run the app
 

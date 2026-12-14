@@ -47,6 +47,9 @@ example
 .env.*
 !.env.example
 service-account*.json
+# Cloud Functions secrets for the local emulator
+.secret.local
+functions/.secret.local
 
 # Firebase app config (project-specific; provided locally or as EAS file secrets)
 GoogleService-Info.plist
