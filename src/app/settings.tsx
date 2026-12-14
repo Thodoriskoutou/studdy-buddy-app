@@ -1,7 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/Button';
@@ -11,9 +10,9 @@ import { DeleteSheet, ExportSheet } from '@/features/settings/AccountSheets';
 import { Group, Row } from '@/features/settings/Row';
 import { setPushSetting, useIsAdmin, useUserSettings } from '@/features/settings/useSettings';
 import { lastProvider, signOut, type Provider } from '@/lib/auth';
-import { config } from '@/lib/config';
 import { callables } from '@/lib/firebase';
 import { hapticsEnabled, setHapticsEnabled } from '@/lib/haptics';
+import { HELP_URL, openLink, PRIVACY_URL, TERMS_URL } from '@/lib/links';
 import { enablePush } from '@/lib/push';
 import { gutter, minTouch, radius, type as typeScale, useTheme, type Appearance } from '@/theme';
 
@@ -167,23 +166,13 @@ export default function Settings() {
         </Group>
 
         <Group title="About">
-          <Row
-            icon="doc"
-            title="Privacy policy"
-            onPress={config.privacyUrl ? () => WebBrowser.openBrowserAsync(config.privacyUrl) : undefined}
-            value={config.privacyUrl ? undefined : 'Coming soon'}
-          />
-          <Row
-            icon="doc"
-            title="Terms of use"
-            onPress={config.termsUrl ? () => WebBrowser.openBrowserAsync(config.termsUrl) : undefined}
-            value={config.termsUrl ? undefined : 'Coming soon'}
-          />
+          <Row icon="doc" title="Privacy policy" onPress={() => openLink(PRIVACY_URL)} />
+          <Row icon="doc" title="Terms of use" onPress={() => openLink(TERMS_URL)} />
           <Row
             icon="help"
             title="Help and contact"
             detail="Questions about your data go here too"
-            onPress={config.helpEmail ? () => Linking.openURL(`mailto:${config.helpEmail}`) : undefined}
+            onPress={() => openLink(HELP_URL)}
             last
           />
         </Group>

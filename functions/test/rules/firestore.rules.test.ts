@@ -64,6 +64,12 @@ describe('users', () => {
   it('owner can read their private doc', () => assertSucceeds(getDoc(doc(as('maya'), 'users/maya'))));
   it('others cannot read it', () => assertFails(getDoc(doc(as('leo'), 'users/maya'))));
   it('owner can change settings', () => assertSucceeds(updateDoc(doc(as('maya'), 'users/maya'), { settings: { haptics: false } })));
+  it('settings hold only known on/off switches', async () => {
+    await assertSucceeds(updateDoc(doc(as('maya'), 'users/maya'), { 'settings.push': false }));
+    await assertFails(updateDoc(doc(as('maya'), 'users/maya'), { 'settings.push': 'no' }));
+    await assertFails(updateDoc(doc(as('maya'), 'users/maya'), { 'settings.admin': true }));
+    await assertFails(updateDoc(doc(as('maya'), 'users/maya'), { settings: 'x' }));
+  });
   it('owner cannot change birthdate or status', async () => {
     await assertFails(updateDoc(doc(as('maya'), 'users/maya'), { birthdate: '1990-01-01' }));
     await assertFails(updateDoc(doc(as('maya'), 'users/maya'), { status: 'active', settings: {} , extra: 1 }));

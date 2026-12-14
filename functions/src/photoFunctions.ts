@@ -156,7 +156,8 @@ export const photoUrls = onCall({ enforceAppCheck }, async (request) => {
   }
   if (uid !== me) {
     const match = await db.collection('matches').doc(pairId(me, uid)).get();
-    if (!match.exists) throw new HttpsError('permission-denied', 'Not available.');
+    // Same as the Storage rules: only an active match opens someone's photos.
+    if (match.get('status') !== 'active') throw new HttpsError('permission-denied', 'Not available.');
   }
   const profile = await db.collection('profiles').doc(uid).get();
   const ids: string[] = profile.get('photos') ?? [];
