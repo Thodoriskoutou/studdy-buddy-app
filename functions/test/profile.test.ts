@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ageOn, validateProfile, ValidationError } from '../src/profile.js';
+import { ageOn, subjectKeys, validateEditable, validateProfile, ValidationError } from '../src/profile.js';
 
 const today = new Date(Date.UTC(2026, 11, 14));
 const good = {
@@ -59,5 +59,27 @@ describe('validateProfile', () => {
     expect(reason(() => validateProfile({ ...good, schoolType: 'castle' }, today))).toBe('invalid');
     expect(reason(() => validateProfile({ ...good, firstName: 'x'.repeat(41) }, today))).toBe('invalid');
     expect(reason(() => validateProfile(null, today))).toBe('invalid');
+  });
+});
+
+describe('validateEditable', () => {
+  const base = {
+    firstName: 'Maya',
+    schoolType: 'university',
+    school: 'AUTH',
+    programme: 'Economics',
+    level: "Bachelor's",
+    strong: ['Statistics'],
+    weak: ['Spanish'],
+    tags: [],
+  };
+  it('accepts a bio and trims it', () => {
+    expect(validateEditable({ ...base, bio: '  Night owl  ' }, { withBio: true }).bio).toBe('Night owl');
+  });
+  it('refuses a long bio', () => {
+    expect(() => validateEditable({ ...base, bio: 'x'.repeat(301) }, { withBio: true })).toThrow(ValidationError);
+  });
+  it('lower-cases subject keys', () => {
+    expect(subjectKeys(['Statistics', ' statistics ', 'Linear  Algebra'])).toEqual(['statistics', 'linear algebra']);
   });
 });
