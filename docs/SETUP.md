@@ -63,6 +63,28 @@ Budget check: Discover reads roughly 100 to 250 documents per refresh, so the fr
 
 Budget check: a message is one write plus one update; Firebase Cloud Messaging is free.
 
+### Pro, settings, safety and your data (phase 5)
+
+**Secrets first.** Three functions use secrets from Google Secret Manager, and the deploy stops if they don't exist. Create them once (each command asks you to paste the value; nothing goes in git or chat):
+
+```bash
+npx --prefix functions firebase functions:secrets:set REVENUECAT_API_KEY      # RevenueCat › Project settings › API keys › Secret API key (v1)
+npx --prefix functions firebase functions:secrets:set REVENUECAT_WEBHOOK_AUTH  # any long random string, e.g. "Bearer " + openssl rand -hex 32
+npx --prefix functions firebase functions:secrets:set LOGTO_M2M_SECRET        # from step 3 below
+```
+
+1. **RevenueCat**
+   - Create the products in App Store Connect and Google Play: a 1-week subscription (€1.99), a 1-month subscription (€4.99) and a 6-month subscription (€17.99). App Store subscriptions can't run for 5 months, so "Semester" is 6 months.
+   - In RevenueCat: add both apps, create the entitlement **`pro`** and attach all three products, then make the **current** offering hold three packages with the identifiers **`week`**, **`semester`** and **`month`** (or the built-in weekly, six-month and monthly packages; the app maps both).
+   - Integrations › Webhooks: URL `https://europe-west1-<project-id>.cloudfunctions.net/revenueCatWebhook`, Authorization header = exactly the value you stored in `REVENUECAT_WEBHOOK_AUTH`.
+   - Put the **public** SDK keys in `.env` as `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. Without them the Pro screen says Pro isn't available yet.
+2. **Admins** (report review): in the Firestore console create `admins/<your uid>` with any field, e.g. `addedAt`. Your uid is your Logto user id (Firebase console › Authentication). Settings then shows "Review reports". Three upheld reports suspend an account.
+3. **Logto machine-to-machine app** (so Delete account also deletes the sign-in account): Logto console › Applications › Create › Machine-to-machine, give it the **Logto Management API access** role. Put its App ID in `functions/.env.<project>` as `LOGTO_M2M_APP_ID=…` and its secret in the `LOGTO_M2M_SECRET` secret. On Logto Cloud also set `LOGTO_MANAGEMENT_RESOURCE=https://<tenant-id>.logto.app/api` if you use a custom domain.
+4. **TTL policies** (Google Cloud console › Firestore › TTL): collection `reportEvidence`, field `expireAt`. Reported chats are then removed after 30 days.
+5. **Storage lifecycle** for data exports (Cloud Storage › your bucket › Lifecycle › Add rule): delete objects with prefix `exports/` older than 8 days. Links last 7 days.
+6. **Deletion follow-ups**: if any step of Delete account fails (for example Logto was down), the uid lands in `deletionFollowUps`. Check that collection weekly and finish those by hand; GDPR gives you 30 days.
+7. **About links**: set `EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL` and `EXPO_PUBLIC_HELP_EMAIL` in `.env`. Until then Settings shows "Coming soon". The privacy policy itself is part of phase 6.
+
 ## 5. Run the app
 
 React Native Firebase needs a development build (Expo Go can't load it):

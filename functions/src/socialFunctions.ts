@@ -5,9 +5,9 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { cardFor } from './cards.js';
+import { isPro, limit, requireString, requireUid } from './common.js';
 import { swapFit } from './match.js';
 import { MAX_DEVICES, notify } from './push.js';
-import { allow } from './rateLimit.js';
 import {
   cleanMessage,
   contactFlag,
@@ -19,29 +19,10 @@ import {
   validateSession,
 } from './social.js';
 
-function requireUid(uid: string | undefined): string {
-  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first.');
-  return uid;
-}
-
-function requireString(v: unknown, field: string): string {
-  if (typeof v !== 'string' || v.length === 0 || v.length > 300) throw new HttpsError('invalid-argument', `${field} is missing.`);
-  return v;
-}
-
-async function limit(key: string, max: number, windowSeconds: number, message = 'Too many attempts. Try again later.') {
-  if (!(await allow(db, key, max, windowSeconds))) throw new HttpsError('resource-exhausted', message);
-}
-
 const users = () => db.collection('users');
 const profiles = () => db.collection('profiles');
 const requests = () => db.collection('requests');
 const matches = () => db.collection('matches');
-
-async function isPro(uid: string): Promise<boolean> {
-  const e = await db.collection('entitlements').doc(uid).get();
-  return e.get('pro') === true;
-}
 
 async function blockedEitherWay(a: string, b: string) {
   const [ab, ba] = await db.getAll(users().doc(a).collection('blocks').doc(b), users().doc(b).collection('blocks').doc(a));

@@ -15,6 +15,9 @@ export type MyProfile = {
   weak: string[];
   tags: string[];
   photos: string[];
+  /** ms; Pro exam boost runs until then. 0 when not boosted. */
+  boostUntil: number;
+  paused: boolean;
 };
 
 /** Live copy of your own public profile (profiles/{uid}). */
@@ -42,6 +45,8 @@ export function useMyProfile(): { profile: MyProfile | null; loading: boolean } 
                 weak: d.weak ?? [],
                 tags: d.tags ?? [],
                 photos: d.photos ?? [],
+                boostUntil: d.boostUntil?.toMillis?.() ?? 0,
+                paused: d.paused === true,
               }
             : null,
         });

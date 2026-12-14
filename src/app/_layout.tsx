@@ -61,6 +61,10 @@ function ThemedStack() {
         <Stack.Screen name="profile-edit" />
         <Stack.Screen name="match/[id]" options={{ animation: 'fade', presentation: 'fullScreenModal' }} />
         <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="pro" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="blocked" />
+        <Stack.Screen name="admin" />
       </Stack>
     </ThemeProvider>
   );

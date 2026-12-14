@@ -16,5 +16,6 @@ service firebase.storage {
           ? request.auth.uid + '_' + uid : uid + '_' + request.auth.uid)).data.status == 'active');
       allow write: if false; // functions only
     }
+    // exports/{uid}/ (Download my data) has no rule: only the 7-day signed link reaches it.
   }
 }

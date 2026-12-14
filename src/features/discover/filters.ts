@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Filters } from '@/lib/firebase';
 
-export const DEFAULT_FILTERS: Filters = { maxKm: 25, includeOnline: true, schoolTypes: [], learn: null };
+export const DEFAULT_FILTERS: Filters = { maxKm: 25, includeOnline: true, schoolTypes: [], learn: null, course: null, levels: [] };
 const KEY = 'studybuddy.discover.filters';
 
 export async function loadFilters(): Promise<Filters> {
@@ -25,5 +25,7 @@ export function activeFilterCount(f: Filters): number {
   if (f.maxKm !== DEFAULT_FILTERS.maxKm) n++;
   if (f.includeOnline !== DEFAULT_FILTERS.includeOnline) n++;
   if (f.schoolTypes.length > 0) n++;
+  if (f.course) n++;
+  if (f.levels && f.levels.length > 0) n++;
   return n;
 }

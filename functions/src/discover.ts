@@ -4,7 +4,7 @@
  */
 import { cellDistanceKm, isValidCell, pairOffsetKm, roundDistance } from './geo.js';
 import { key, swapFit, type Fit } from './match.js';
-import { SCHOOL_TYPES } from './profile.js';
+import { LEVELS, SCHOOL_TYPES } from './profile.js';
 
 export const FEED_SIZE = 20;
 export const SKIP_DAYS = 30;
@@ -16,12 +16,26 @@ export type Filters = {
   includeOnline: boolean;
   schoolTypes: string[]; // empty = all
   learn: string | null; // only people who can teach me this subject
+  /** Pro: words that must appear in their course, e.g. "computer science". */
+  course: string | null;
+  /** Pro: year / level of study. Empty = all. */
+  levels: string[];
 };
 
-export const DEFAULT_FILTERS: Filters = { maxKm: 25, includeOnline: true, schoolTypes: [], learn: null };
+export const DEFAULT_FILTERS: Filters = {
+  maxKm: 25,
+  includeOnline: true,
+  schoolTypes: [],
+  learn: null,
+  course: null,
+  levels: [],
+};
 
-/** Cleans filters sent by the app; anything odd falls back to the default. */
-export function parseFilters(raw: unknown): Filters {
+/** Exam boost lifts a person above everyone except people who asked you. */
+export const BOOST_RANK = 500;
+
+/** Cleans filters sent by the app; anything odd falls back to the default. Pro filters need `pro`. */
+export function parseFilters(raw: unknown, pro = false): Filters {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const maxKm =
     r.maxKm === null
@@ -33,11 +47,17 @@ export function parseFilters(raw: unknown): Filters {
     ? r.schoolTypes.filter((t): t is string => SCHOOL_TYPES.includes(t as never))
     : [];
   const learn = typeof r.learn === 'string' && r.learn.trim().length > 0 && r.learn.length <= 60 ? key(r.learn) : null;
+  const course =
+    pro && typeof r.course === 'string' && r.course.trim().length >= 2 && r.course.length <= 60 ? key(r.course) : null;
+  const levels =
+    pro && Array.isArray(r.levels) ? r.levels.filter((l): l is string => LEVELS.includes(l as never)) : [];
   return {
     maxKm,
     includeOnline: typeof r.includeOnline === 'boolean' ? r.includeOnline : DEFAULT_FILTERS.includeOnline,
     schoolTypes,
     learn,
+    course,
+    levels,
   };
 }
 
@@ -55,6 +75,10 @@ export type Candidate = {
   tags: string[];
   photos: string[];
   cell: string | null;
+  /** Hidden from Discover by its owner ("Pause my profile"). */
+  paused?: boolean;
+  /** ms since epoch; boosted until then (Pro exam boost). */
+  boostUntil?: number;
 };
 
 export type Me = Candidate;
@@ -82,10 +106,13 @@ export function rankFeed(
   limit = FEED_SIZE,
   /** People who already asked me: they rank first. */
   wantsYou: Set<string> = new Set(),
+  now = Date.now(),
 ): RankedCard[] {
-  const out: (RankedCard & { km: number | null })[] = [];
+  const out: (RankedCard & { km: number | null; boosted: boolean })[] = [];
   for (const c of candidates) {
-    if (c.uid === me.uid || excluded.has(c.uid) || c.photos.length === 0) continue;
+    if (c.uid === me.uid || excluded.has(c.uid) || c.photos.length === 0 || c.paused) continue;
+    if (filters.levels.length > 0 && !filters.levels.includes(c.level)) continue;
+    if (filters.course && !key(c.programme).includes(filters.course)) continue;
     if (filters.schoolTypes.length > 0 && !filters.schoolTypes.includes(c.schoolType)) continue;
     if (filters.learn && !c.strong.some((s) => key(s) === filters.learn)) continue;
 
@@ -107,10 +134,10 @@ export function rankFeed(
       const remoteOk = filters.includeOnline && online;
       if (!near && !remoteOk) continue;
     }
-    out.push({ uid: c.uid, fit, distance, online, km });
+    out.push({ uid: c.uid, fit, distance, online, km, boosted: (c.boostUntil ?? 0) > now });
   }
 
-  const boost = (c: RankedCard) => (wantsYou.has(c.uid) ? 1000 : 0);
+  const boost = (c: RankedCard & { boosted: boolean }) => (wantsYou.has(c.uid) ? 1000 : 0) + (c.boosted ? BOOST_RANK : 0);
   out.sort((a, b) => boost(b) + b.fit.score - (boost(a) + a.fit.score) || (a.km ?? 999) - (b.km ?? 999) || (a.uid < b.uid ? -1 : 1));
-  return out.slice(0, limit).map(({ km: _km, ...card }) => card);
+  return out.slice(0, limit).map(({ km: _km, boosted: _b, ...card }) => card);
 }

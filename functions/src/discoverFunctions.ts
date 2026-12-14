@@ -6,6 +6,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { parseFilters, rankFeed, SKIP_DAYS, FEED_SIZE, type Candidate } from './discover.js';
 import { encodeGeohash } from './geo.js';
 import { cardFor } from './cards.js';
+import { isPro } from './common.js';
 import { subjectKeys, validateEditable, ValidationError } from './profile.js';
 import { allow } from './rateLimit.js';
 
@@ -77,6 +78,8 @@ function toCandidate(snap: DocumentSnapshot, cell: string | null): Candidate {
     tags: d.tags ?? [],
     photos: d.photos ?? [],
     cell,
+    paused: d.paused === true,
+    boostUntil: d.boostUntil?.toMillis?.() ?? 0,
   };
 }
 
@@ -90,7 +93,7 @@ export const discoverFeed = onCall({ enforceAppCheck, memory: '512MiB' }, async 
   if (!(await allow(db, `feed:${uid}`, 60, 3600))) {
     throw new HttpsError('resource-exhausted', 'Too many refreshes. Try again later.');
   }
-  const filters = parseFilters(request.data?.filters);
+  const filters = parseFilters(request.data?.filters, await isPro(uid));
 
   const [meSnap, myLoc, userSnap] = await Promise.all([
     db.collection('profiles').doc(uid).get(),

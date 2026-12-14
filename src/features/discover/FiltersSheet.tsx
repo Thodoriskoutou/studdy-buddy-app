@@ -6,7 +6,8 @@ import { Button, PressableScale } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
-import { SCHOOL_TYPES } from '@/features/onboarding/data';
+import { TextField } from '@/components/TextField';
+import { LEVELS, SCHOOL_TYPES } from '@/features/onboarding/data';
 import type { Filters } from '@/lib/firebase';
 import { fonts, radius, type as typeScale, useTheme } from '@/theme';
 
@@ -19,13 +20,15 @@ type Props = {
   onClose: () => void;
   onApply: (f: Filters) => void;
   onShareLocation: () => void;
+  pro: boolean;
+  onGetPro: () => void;
 };
 
 /**
  * Filters (design: "Filters"): distance 1–50 km, online partners, school type.
- * The course / school / year filter is Pro and arrives with phase 5.
+ * Course and year are Pro; the server ignores them without Pro.
  */
-export function FiltersSheet({ visible, initial, hasLocation, onClose, onApply, onShareLocation }: Props) {
+export function FiltersSheet({ visible, initial, hasLocation, onClose, onApply, onShareLocation, pro, onGetPro }: Props) {
   const { colors } = useTheme();
   const [f, setF] = useState<Filters>(initial);
   const km = f.maxKm ?? 50;
@@ -35,6 +38,13 @@ export function FiltersSheet({ visible, initial, hasLocation, onClose, onApply, 
   if (visible !== lastOpen) {
     setLastOpen(visible);
     if (visible) setF(initial);
+  }
+
+  function toggleLevel(l: string) {
+    setF((p) => {
+      const levels = p.levels ?? [];
+      return { ...p, levels: levels.includes(l) ? levels.filter((x) => x !== l) : [...levels, l] };
+    });
   }
 
   function toggleType(id: string) {
@@ -116,16 +126,43 @@ export function FiltersSheet({ visible, initial, hasLocation, onClose, onApply, 
         </View>
       </View>
 
-      <View style={[styles.pro, { backgroundColor: colors.background }]}>
-        <Icon name="lock" size={18} color={colors.textSecondary} />
-        <View style={{ flex: 1 }}>
-          <Text style={[typeScale.label, { color: colors.text }]}>Course, school and year</Text>
-          <Text style={[typeScale.caption, { color: colors.textSecondary }]}>Part of Study Buddy Pro, coming soon</Text>
+      {pro ? (
+        <View style={styles.section}>
+          <View style={styles.row}>
+            <Text style={[typeScale.heading, { color: colors.text }]}>Course and year</Text>
+            <View style={[styles.badge, { backgroundColor: colors.sheet }]}>
+              <Text style={[typeScale.overline, { color: colors.accent }]}>PRO</Text>
+            </View>
+          </View>
+          <TextField
+            placeholder="Course, e.g. Computer Science"
+            value={f.course ?? ''}
+            maxLength={60}
+            autoCapitalize="words"
+            onChangeText={(t) => setF((p) => ({ ...p, course: t.trim().length > 0 ? t : null }))}
+          />
+          <View style={styles.chips}>
+            {LEVELS.map((l) => (
+              <Chip key={l} label={l} selected={(f.levels ?? []).includes(l)} onPress={() => toggleLevel(l)} />
+            ))}
+          </View>
         </View>
-        <View style={[styles.badge, { backgroundColor: colors.sheet }]}>
-          <Text style={[typeScale.overline, { color: colors.accent }]}>PRO</Text>
-        </View>
-      </View>
+      ) : (
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Course and year filters, part of Study Buddy Pro"
+          onPress={onGetPro}
+          style={[styles.pro, { backgroundColor: colors.background }]}>
+          <Icon name="lock" size={18} color={colors.textSecondary} />
+          <View style={{ flex: 1 }}>
+            <Text style={[typeScale.label, { color: colors.text }]}>Course and year</Text>
+            <Text style={[typeScale.caption, { color: colors.textSecondary }]}>Find people on your exact course. Part of Pro.</Text>
+          </View>
+          <View style={[styles.badge, { backgroundColor: colors.sheet }]}>
+            <Text style={[typeScale.overline, { color: colors.accent }]}>PRO</Text>
+          </View>
+        </PressableScale>
+      )}
     </Sheet>
   );
 }

@@ -17,4 +17,4 @@ export async function studyTogether(uid: string): Promise<StudyTogetherResult> {
   }
 }
 
-export const QUOTA_TEXT = 'You’ve used today’s 15 study requests. You get 15 more tomorrow.';
+export const QUOTA_TEXT = 'You’ve used today’s 15 study requests. You get 15 more tomorrow, or no limit with Pro.';

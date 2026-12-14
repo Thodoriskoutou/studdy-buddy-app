@@ -1,28 +1,33 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/Button';
+import { Button, PressableScale } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
 import { Icon } from '@/components/Icon';
 import { schoolLine } from '@/features/discover/cardStore';
 import { MIN_PHOTOS } from '@/features/onboarding/data';
+import { ProCard } from '@/features/pro/ProCard';
+import { useIsPro } from '@/features/pro/useIsPro';
 import { useMyProfile } from '@/features/profile/useMyProfile';
 import { usePhotoUrls } from '@/features/profile/usePhotoUrls';
-import { gutter, palette, radius, type as typeScale, useTheme, type Appearance } from '@/theme';
-
-const APPEARANCES: { id: Appearance; label: string }[] = [
-  { id: 'system', label: 'Same as phone' },
-  { id: 'light', label: 'Light' },
-  { id: 'dark', label: 'Dark' },
-];
+import { gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 /** Your own profile, as others see it (design: "Profile"). */
 export default function Profile() {
-  const { colors, appearance, setAppearance } = useTheme();
+  const { colors } = useTheme();
   const { profile, loading } = useMyProfile();
+  const { pro } = useIsPro();
+  // Read the clock once per visit, for the boost countdown.
+  const [now, setNow] = useState(0);
+  useFocusEffect(
+    useCallback(() => {
+      setNow(Date.now());
+    }, []),
+  );
   const urls = usePhotoUrls(profile?.photos);
   const main = profile?.photos[0] ? urls[profile.photos[0]] : undefined;
 
@@ -33,6 +38,7 @@ export default function Profile() {
           <Text accessibilityRole="header" style={[typeScale.display, { color: colors.text }]}>
             Profile
           </Text>
+          <View style={styles.headerButtons}>
           {profile ? (
             <Button
               label="Edit"
@@ -42,6 +48,14 @@ export default function Profile() {
               onPress={() => router.push('/profile-edit')}
             />
           ) : null}
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              onPress={() => router.push('/settings')}
+              style={[styles.gear, { backgroundColor: colors.surface }]}>
+              <Icon name="settings" size={22} color={colors.text} />
+            </PressableScale>
+          </View>
         </View>
 
         {loading ? (
@@ -89,26 +103,21 @@ export default function Profile() {
             <ListCard title="I want to learn" tone="learn" items={profile.weak} />
             {profile.tags.length > 0 ? <ListCard title="Tags" items={profile.tags} /> : null}
 
-            <View style={[styles.pro, { backgroundColor: palette.petroleumInk }]}>
-              <Text style={[typeScale.overline, { color: palette.firedCopper }]}>STUDY BUDDY PRO</Text>
-              <Text style={[typeScale.heading, { color: palette.porcelain }]}>Filter by course, school and year</Text>
-              <Text style={[typeScale.caption, { color: '#CDD3CB' }]}>Coming soon.</Text>
-            </View>
+            {profile.paused ? (
+              <View style={[styles.warn, { backgroundColor: colors.learnBg }]}>
+                <Icon name="pause" size={18} color={colors.learn} />
+                <Text style={[typeScale.caption, { color: colors.text, flex: 1 }]}>
+                  Your profile is paused, so you don’t appear in Discover. Turn it back on in Settings.
+                </Text>
+              </View>
+            ) : null}
+
+            <ProCard pro={pro} boostUntil={profile.boostUntil} now={now} />
           </>
         ) : (
           <Text style={[typeScale.bodySmall, { color: colors.textSecondary }]}>We couldn’t load your profile.</Text>
         )}
 
-        <View style={[styles.box, { backgroundColor: colors.surface }]}>
-          <Text accessibilityRole="header" style={[typeScale.heading, { color: colors.text }]}>
-            Appearance
-          </Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Appearance" style={styles.chips}>
-            {APPEARANCES.map((a) => (
-              <Chip key={a.id} label={a.label} selected={appearance === a.id} onPress={() => setAppearance(a.id)} />
-            ))}
-          </View>
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -137,6 +146,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: gutter, paddingTop: 8, paddingBottom: TAB_BAR_SPACE + 8, gap: 16 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  gear: { width: minTouch, height: minTouch, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   edit: { minHeight: 44, paddingHorizontal: 16 },
   card: { borderRadius: radius.card, overflow: 'hidden' },
   photo: { height: 300 },

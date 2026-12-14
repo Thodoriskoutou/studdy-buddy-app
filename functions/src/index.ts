@@ -24,6 +24,9 @@ export {
   removePushToken,
   onBlock,
 } from './socialFunctions.js';
+export { revenueCatWebhook, syncPro, startBoost, undoSkip } from './proFunctions.js';
+export { setPaused, listBlocked, requestExport, deleteAccount } from './accountFunctions.js';
+export { onReport, listReports, resolveReport } from './moderationFunctions.js';
 
 /** Logto tenant endpoint, e.g. https://abc123.logto.app (set in functions/.env.<project>). */
 const LOGTO_ENDPOINT = defineString('LOGTO_ENDPOINT');

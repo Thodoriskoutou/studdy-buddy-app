@@ -52,6 +52,8 @@ beforeEach(async () => {
     await setDoc(doc(db, 'matches/leo_sara'), { members: ['leo', 'sara'], status: 'blocked' });
     await setDoc(doc(db, 'entitlements/maya'), { pro: false });
     await setDoc(doc(db, 'locations/maya'), { cell: 'sx3abc' });
+    await setDoc(doc(db, 'admins/leo'), { addedAt: 1 });
+    await setDoc(doc(db, 'reportEvidence/r0'), { messages: [] });
   });
 });
 
@@ -169,6 +171,15 @@ describe('server-only data', () => {
   it('nobody, not even the owner, reads or writes locations', async () => {
     await assertFails(getDoc(doc(as('maya'), 'locations/maya')));
     await assertFails(setDoc(doc(as('maya'), 'locations/maya'), { cell: 'u0abc1' }));
+  });
+  it('an admin can see only that they are one; nobody writes admins', async () => {
+    await assertSucceeds(getDoc(doc(as('leo'), 'admins/leo')));
+    await assertFails(getDoc(doc(as('maya'), 'admins/leo')));
+    await assertFails(setDoc(doc(as('maya'), 'admins/maya'), { addedAt: 1 }));
+  });
+  it('report evidence and deletion follow-ups are server only', async () => {
+    await assertFails(getDoc(doc(as('leo'), 'reportEvidence/r0')));
+    await assertFails(getDoc(doc(as('maya'), 'deletionFollowUps/maya')));
   });
   it('rate limit counters and push tokens are closed', async () => {
     await assertFails(getDoc(doc(as('maya'), 'rateLimits/abc')));
