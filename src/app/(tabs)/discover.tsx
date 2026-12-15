@@ -18,7 +18,7 @@ import { useIsPro } from '@/features/pro/useIsPro';
 import { useMyProfile } from '@/features/profile/useMyProfile';
 import { PushPrompt } from '@/features/social/PushPrompt';
 import { QUOTA_TEXT, studyTogether as sendStudyRequest } from '@/features/social/studyTogether';
-import type { DiscoverCard } from '@/lib/firebase';
+import type { DiscoverCard } from '@/lib/backend';
 import { fonts, gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 export default function Discover() {

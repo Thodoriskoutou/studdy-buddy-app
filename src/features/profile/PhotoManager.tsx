@@ -6,7 +6,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { MAX_PHOTOS } from '@/features/onboarding/data';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { REJECTION_TEXT, uploadPhoto } from '@/lib/photos';
 import { fonts, palette, type as typeScale, useTheme } from '@/theme';
 

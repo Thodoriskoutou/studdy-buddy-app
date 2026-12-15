@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { fonts, palette, radius, type as typeScale, useTheme } from '@/theme';
 
 import { formatWhen, type Session } from './chat';

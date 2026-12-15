@@ -5,7 +5,7 @@ import { PressableScale } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Icon } from '@/components/Icon';
 import { SwapTicket } from '@/components/SwapTicket';
-import type { DiscoverCard } from '@/lib/firebase';
+import type { DiscoverCard } from '@/lib/backend';
 import { fonts, palette, radius, type as typeScale, useTheme } from '@/theme';
 
 import { extraNote, schoolLine } from './cardStore';

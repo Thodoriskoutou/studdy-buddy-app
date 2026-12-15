@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { haptics } from '@/lib/haptics';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { palette, radius, type as typeScale } from '@/theme';
 
 const fmt = (ms: number) =>

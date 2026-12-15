@@ -1,4 +1,4 @@
-import { callables, type CompleteOnboardingRequest } from '@/lib/firebase';
+import { callables, type CompleteOnboardingRequest } from '@/lib/backend';
 
 import type { ProfileDraft } from './OnboardingContext';
 

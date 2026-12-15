@@ -11,14 +11,7 @@
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "app.studybuddy",
       "supportsTablet": false,
-      "entitlements": {
-        "aps-environment": "production",
-        "com.apple.developer.devicecheck.appattest-environment": "production"
-      },
       "infoPlist": {
-        "UIBackgroundModes": [
-          "remote-notification"
-        ],
         "ITSAppUsesNonExemptEncryption": false
       },
       "privacyManifests": {
@@ -31,7 +24,8 @@
             ]
           }
         ]
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
@@ -84,15 +78,13 @@
         }
       ],
       "expo-secure-store",
-      "@react-native-firebase/app",
-      "@react-native-firebase/auth",
-      "@react-native-firebase/app-check",
+      "expo-apple-authentication",
       [
-        "expo-build-properties",
+        "expo-notifications",
         {
-          "ios": {
-            "useFrameworks": "dynamic"
-          }
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#1A2323",
+          "mode": "production"
         }
       ],
       [
@@ -108,7 +100,6 @@
           "motionUsagePermission": false
         }
       ],
-      "@react-native-firebase/messaging",
       [
         "expo-calendar",
         {

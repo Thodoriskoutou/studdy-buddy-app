@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { FloatingTabBar } from '@/components/FloatingTabBar';
 import { useRequestCount, useUnreadChats } from '@/features/social/hooks';
-import { currentUid } from '@/lib/firebase';
+import { currentUid } from '@/lib/backend';
 import { startPurchases } from '@/lib/purchases';
 import { listenForOpens, syncPush } from '@/lib/push';
 import { useTheme } from '@/theme';

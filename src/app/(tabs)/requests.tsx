@@ -11,7 +11,7 @@ import { LogoMark } from '@/components/Logo';
 import { Sheet } from '@/components/Sheet';
 import { cardStore } from '@/features/discover/cardStore';
 import { useRequestCount } from '@/features/social/hooks';
-import { callables, type DiscoverCard, type LockedRequest, type RequestList } from '@/lib/firebase';
+import { callables, type DiscoverCard, type LockedRequest, type RequestList } from '@/lib/backend';
 import { fonts, gutter, palette, radius, type as typeScale, useTheme } from '@/theme';
 
 const SHORT_TYPE: Record<string, string> = {

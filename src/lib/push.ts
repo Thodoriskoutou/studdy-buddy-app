@@ -1,18 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  AuthorizationStatus,
-  deleteToken,
-  getInitialNotification,
-  getMessaging,
-  getToken,
-  hasPermission,
-  onNotificationOpenedApp,
-  onTokenRefresh,
-  requestPermission,
-} from '@react-native-firebase/messaging';
-import { PermissionsAndroid, Platform } from 'react-native';
+import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
+import { Platform } from 'react-native';
 
-import { callables } from './firebase';
+import { callables } from './backend';
 
 const ASKED_KEY = 'studybuddy.push.asked';
 
@@ -24,13 +16,19 @@ export function safeRoute(route: unknown): string | null {
 }
 
 async function granted(): Promise<boolean> {
-  const status = await hasPermission(getMessaging());
-  return status === AuthorizationStatus.AUTHORIZED || status === AuthorizationStatus.PROVISIONAL;
+  const { status } = await Notifications.getPermissionsAsync();
+  return status === 'granted';
+}
+
+/** The Expo push token for this install (Expo's push service delivers through APNs and FCM). */
+async function expoToken(): Promise<string> {
+  const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+  const { data } = await Notifications.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
+  return data;
 }
 
 async function register() {
-  const token = await getToken(getMessaging());
-  await callables.registerPushToken()({ token, platform: Platform.OS });
+  await callables.registerPushToken()({ token: await expoToken(), platform: Platform.OS });
 }
 
 /** True once we've shown our own "get notified" prompt, so we never nag. */
@@ -45,13 +43,15 @@ export async function pushPromptSeen(): Promise<boolean> {
 export async function enablePush(): Promise<boolean> {
   await AsyncStorage.setItem(ASKED_KEY, '1');
   try {
-    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
-      const res = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
-      if (res !== PermissionsAndroid.RESULTS.GRANTED) return false;
-    } else {
-      const status = await requestPermission(getMessaging());
-      if (status !== AuthorizationStatus.AUTHORIZED && status !== AuthorizationStatus.PROVISIONAL) return false;
+    if (Platform.OS === 'android') {
+      // Android 13+ only shows the permission prompt once a channel exists.
+      await Notifications.setNotificationChannelAsync('default', {
+        name: 'Requests and messages',
+        importance: AndroidImportance.HIGH,
+      });
     }
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== 'granted') return false;
     await register();
     return true;
   } catch {
@@ -64,17 +64,18 @@ export function syncPush(): () => void {
   granted()
     .then((ok) => (ok ? register() : undefined))
     .catch(() => {});
-  return onTokenRefresh(getMessaging(), (token) => {
-    callables.registerPushToken()({ token, platform: Platform.OS }).catch(() => {});
+  const sub = Notifications.addPushTokenListener(() => {
+    // The device token changed; the Expo token may have too.
+    register().catch(() => {});
   });
+  return () => sub.remove();
 }
 
 /** Called before signing out so this phone stops getting that account's notifications. */
 export async function disablePushForThisDevice() {
   try {
-    const token = await getToken(getMessaging());
-    await callables.removePushToken()({ token });
-    await deleteToken(getMessaging());
+    if (!(await granted())) return;
+    await callables.removePushToken()({ token: await expoToken() });
   } catch {
     // Signing out must never fail because of push.
   }
@@ -82,14 +83,15 @@ export async function disablePushForThisDevice() {
 
 /** Calls `open` with the route of a tapped notification (cold start or background). */
 export function listenForOpens(open: (route: string) => void): () => void {
-  getInitialNotification(getMessaging())
-    .then((m) => {
-      const r = safeRoute(m?.data?.route);
-      if (r) open(r);
-    })
-    .catch(() => {});
-  return onNotificationOpenedApp(getMessaging(), (m) => {
-    const r = safeRoute(m.data?.route);
+  const last = Notifications.getLastNotificationResponse();
+  const first = safeRoute(last?.notification.request.content.data?.route);
+  if (first) {
+    open(first);
+    Notifications.clearLastNotificationResponse();
+  }
+  const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+    const r = safeRoute(response.notification.request.content.data?.route);
     if (r) open(r);
   });
+  return () => sub.remove();
 }

@@ -1,4 +1,26 @@
-# Security review before launch (phase 6)
+# Security review before launch
+
+## Update, 15 December 2026: moved to Supabase
+
+The backend moved from Firebase + Logto to Supabase. The phase 6 review below was redone for the new backend:
+
+| Area | Now |
+|---|---|
+| Data access | Row-level security on every table, deny by default. The app may only **read** its own account, entitlement and admin row, profiles of itself and of people it is matched with, its own matches and their messages. Every write goes through a database function that checks the caller, or through the `api` Edge Function with the service key. Tables without a policy (`locations`, `push_tokens`, `rate_limits`, `report_evidence`, `deletion_follow_ups`, `blocks`, `skips`, `requests`) can't be read by the app at all. |
+| Tests | `supabase/tests/db/rls.test.sql`: 69 checks (46 allowed, 23 refused) on a real Postgres, covering the stranger-account attempts in the table below plus suspension, deletion and the upload rule. |
+| Photos | Uploads go to a private `uploads` bucket, only into the user's own folder and only as `.jpg`. The server strips EXIF/GPS, comments and trailing data, checks size, runs the Vision check, then publishes to the private `photos` bucket. Photos are only ever served as 15-minute signed links. |
+| Functions | Identity always comes from the verified sign-in token, never the request body. Suspended or deleting accounts are refused. Per-user rate limits kept. |
+| **Fixed while moving** | A locked request (non-Pro) used to carry the sender's user id, so a curious user could look the sender up without paying. Locked requests now have an opaque id. |
+| Suspension | Three upheld reports now also ban the account in Supabase Auth, so it can't sign in again. |
+| App Check | **Removed.** Supabase has no equivalent. The risk it covered (scripts calling the API) is limited by rate limits and the fact that every action needs a real Apple or Google account. |
+| Secrets | Service key and RevenueCat secrets live only in Supabase function secrets. The app holds only the publishable key. Sessions are in the secure keychain. |
+| Dependencies | `npm audit --omit=dev`: server **0**; app 6 moderate, all in `css-what` (react-native-svg's CSS parser, unused) and `minimatch` (build tooling), none shipped. The Firebase SDK findings are gone with Firebase. |
+
+Still on you at launch: 2FA on the Supabase, RevenueCat, Apple and Google accounts; set `GOOGLE_VISION_API_KEY` (photos are unchecked without it); move to the Supabase Pro plan for backups and no pausing.
+
+---
+
+## Original review (Firebase, 14 December 2026)
 
 Checked against the security plan's launch checklist on 14 December 2026.
 

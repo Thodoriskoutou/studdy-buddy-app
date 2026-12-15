@@ -1,5 +1,5 @@
 import { SCHOOL_TYPES } from '@/features/onboarding/data';
-import type { DiscoverCard } from '@/lib/firebase';
+import type { DiscoverCard } from '@/lib/backend';
 
 /**
  * Cards from the last Discover load, so the full profile screen can open

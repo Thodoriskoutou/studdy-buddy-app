@@ -1,0 +1,8 @@
+{
+  "nodeModulesDir": "none",
+  "imports": {
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2",
+    "fflate": "npm:fflate@0.8",
+    "@std/encoding/base64": "jsr:@std/encoding@1/base64"
+  }
+}

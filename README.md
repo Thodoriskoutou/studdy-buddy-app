@@ -5,8 +5,8 @@ More than a study partner. A mobile app that matches students on what they can t
 ## Stack
 
 - React Native + Expo (TypeScript), Expo Router
-- Sign-in: Logto (Apple and Google); a Cloud Function exchanges the Logto token for a Firebase custom token
-- Firebase in the EU: Firestore (`eur3`), Cloud Storage, Cloud Functions (`europe-west1`), Cloud Messaging
+- Supabase in the EU (Frankfurt): Postgres with row-level security, Storage, Auth (Apple and Google), Realtime, Edge Functions
+- Expo push notifications
 - RevenueCat for Pro
 - Motion: Reanimated, Gesture Handler, expo-haptics
 
@@ -17,13 +17,13 @@ npm install
 npx expo start
 ```
 
-Sign-in and Firebase need a development build and a Logto + Firebase setup: see [docs/SETUP.md](docs/SETUP.md).
+Sign-in and the backend need a development build and a Supabase project: see [docs/SETUP.md](docs/SETUP.md).
 
 ```bash
 npx tsc --noEmit   # typecheck
 npx expo lint      # lint
 npm test           # unit tests
-cd functions && npm test && npm run test:rules   # functions and rules
+cd supabase && npm test && npm run test:db   # server logic and database security rules
 ```
 
 ## Layout
@@ -48,24 +48,26 @@ src/
 ## Build phases
 
 1. Scaffold, theme, navigation, onboarding screens (done)
-2. Logto sign-in, `exchangeToken` and `completeOnboarding` functions, Firestore/Storage rules with emulator tests (done)
+2. Sign-in, onboarding, security rules with tests (done; moved from Firebase + Logto to Supabase in December 2026)
 3. Photo pipeline, profiles, Discover, location distance filter (done)
 4. Requests, matches, chat, study sessions, push notifications (done)
 5. Pro (RevenueCat), settings, report review, delete and export data (done)
 6. Polish, security review, privacy policy and terms, store setup (this phase; releasing: docs/STORE.md)
 
-Secrets never go in git. App configuration lives in `.env` (see `.env.example`); function settings in `functions/.env.<project>`.
+Secrets never go in git. App configuration lives in `.env` (see `.env.example`); server secrets in `supabase/functions/.env` (see its `.env.example`), set with `npx supabase secrets set`.
 
 ```
-functions/        Cloud Functions (europe-west1): exchangeToken, completeOnboarding, processPhotoUpload,
-                  setPhotos, photoUrls, updateProfile, updateLocation, discoverFeed,
-                  sendRequest, listRequests, revealRequest, respondToRequest, sendMessage,
-                  proposeSession, answerSession, registerPushToken, removePushToken, onBlock,
-                  revenueCatWebhook, syncPro, startBoost, undoSkip, setPaused, listBlocked,
-                  requestExport, deleteAccount, adminDeleteAccount, onReport, listReports,
-                  resolveReport
-firestore.rules   Firestore security rules, tested in functions/test/rules
-storage.rules     Storage security rules
-site/             Privacy policy, terms, help and account deletion pages (Firebase Hosting)
+supabase/
+  migrations/     Tables, row-level security, database functions and storage buckets
+  functions/api/  One Edge Function serving every app action: completeOnboarding, updateProfile,
+                  updateLocation, setPaused, processPhoto, setPhotos, photoUrls, discoverFeed,
+                  undoSkip, startBoost, sendRequest, listRequests, revealRequest, respondToRequest,
+                  sendMessage, proposeSession, answerSession, registerPushToken, removePushToken,
+                  listBlocked, requestExport, deleteAccount, adminDeleteAccount, listReports,
+                  resolveReport, syncPro
+  functions/revenuecat-webhook/   Keeps Pro in sync with RevenueCat
+  functions/_shared/              Pure logic shared by the functions (tested with Vitest)
+  tests/          Unit tests, and tests/db for the database security rules
+site/             Privacy policy, terms, help and account deletion pages (static, e.g. Cloudflare Pages)
 eas.json          EAS build and submit profiles
 ```

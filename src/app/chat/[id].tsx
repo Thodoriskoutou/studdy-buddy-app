@@ -12,7 +12,7 @@ import { usePartner } from '@/features/social/hooks';
 import { PushPrompt } from '@/features/social/PushPrompt';
 import { SessionCard } from '@/features/social/SessionCard';
 import { SessionSheet } from '@/features/social/SessionSheet';
-import { callables, currentUid } from '@/lib/firebase';
+import { callables, currentUid } from '@/lib/backend';
 import { fonts, gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 type Pending = { key: string; text: string; failed: boolean };

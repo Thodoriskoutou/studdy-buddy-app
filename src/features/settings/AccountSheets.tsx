@@ -6,7 +6,7 @@ import { Button, PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { signOut } from '@/lib/auth';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 /**

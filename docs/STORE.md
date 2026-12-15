@@ -10,18 +10,16 @@ Everything here needs your own developer accounts, so you do these steps. The co
      -e 's/{{CONTACT_EMAIL}}/you@example.com/g' -e 's/{{EFFECTIVE_DATE}}/1 February 2027/g' *.html
    ```
    (On Linux, drop the `''` after `-i`.) The policy and terms are a solid starting point written for this app, not legal advice. Have a lawyer or your accountant glance at them, especially once Pro earns money.
-2. **Publish the pages**: `npx --prefix functions firebase deploy --only hosting`. They appear at `https://<project-id>.web.app/privacy`, `/terms`, `/help` and `/delete-account`.
+2. **Publish the pages**: host the `site/` folder for free on Cloudflare Pages or Netlify (connect the repo, build command none, output directory `site`; `site/_headers` adds the security headers). They appear at `https://<your-site>/privacy`, `/terms`, `/help` and `/delete-account`. Set `EXPO_PUBLIC_SITE_URL` to that address.
 3. **EAS project**: `npx eas-cli@latest login`, then `npx eas-cli@latest init` (adds the project id to `app.json`).
 4. **Build-time settings** go into EAS environment variables, not `.env`. For each of `production`, `preview` and `development`:
    ```bash
-   npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_LOGTO_ENDPOINT --value https://<tenant>.logto.app --visibility plaintext
-   # same for EXPO_PUBLIC_LOGTO_APP_ID, EXPO_PUBLIC_LOGTO_API_RESOURCE, EXPO_PUBLIC_SITE_URL,
+   npx eas-cli@latest env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value https://<project-ref>.supabase.co --visibility plaintext
+   # same for EXPO_PUBLIC_SUPABASE_KEY (the publishable key), EXPO_PUBLIC_SITE_URL, EAS_PROJECT_ID,
    # EXPO_PUBLIC_REVENUECAT_IOS_KEY, EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
    npx eas-cli@latest env:create --environment production --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret
-   npx eas-cli@latest env:create --environment production --name GOOGLE_SERVICES_PLIST --type file --value ./GoogleService-Info.plist --visibility secret
    ```
-5. **App Check for release builds**: Firebase console › App Check › register the iOS app with **App Attest** and the Android app with **Play Integrity** (add the SHA-256 of the Play app signing key from Play Console › Setup › App signing). Then turn on enforcement for Firestore, Storage and Functions.
-6. **Apple push key**: see SETUP.md, phase 4.
+5. **Push credentials**: `npx eas-cli@latest credentials` for the Apple push key and the Android FCM key (see SETUP.md, step 6).
 
 ## 1. Build and submit
 
@@ -91,7 +89,7 @@ Tracking: **No**. Data linked to the user, none used for tracking or advertising
 - Data encrypted in transit: **Yes**. Users can request deletion: **Yes**. Account deletion URL: `https://<site>/delete-account`.
 - Collected and shared: nothing is **shared** (processors acting for you don't count as sharing).
 - Collected, required unless noted: Personal info › Name, User IDs, Other info (birthday, school, subjects); Photos; Messages › Other in-app messages; Location › Approximate location (optional); Financial info › Purchase history; App activity › Other user-generated content; Device or other IDs (push token, optional).
-- Purposes for all: App functionality, Account management; for reports and App Check also Fraud prevention, security, and compliance.
+- Purposes for all: App functionality, Account management; for reports also Fraud prevention, security, and compliance.
 
 ## 6. Review notes (both stores)
 

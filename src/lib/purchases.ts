@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 
 import { config } from './config';
-import { callables } from './firebase';
+import { callables } from './backend';
 
 /**
  * RevenueCat wrapper. The phone never decides Pro: after a purchase or
@@ -15,7 +15,7 @@ let configuredFor: string | null = null;
 
 export const purchasesAvailable = () => apiKey().length > 0;
 
-/** Ties purchases to the Firebase uid, so the webhook knows whose Pro it is. */
+/** Ties purchases to the Supabase user id, so the webhook knows whose Pro it is. */
 export async function startPurchases(uid: string) {
   if (!purchasesAvailable() || configuredFor === uid) return;
   try {

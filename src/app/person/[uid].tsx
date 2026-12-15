@@ -11,7 +11,7 @@ import { cardStore, schoolLine } from '@/features/discover/cardStore';
 import { SafetySheets } from '@/features/discover/SafetySheets';
 import { PushPrompt } from '@/features/social/PushPrompt';
 import { QUOTA_TEXT, studyTogether } from '@/features/social/studyTogether';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { fonts, gutter, minTouch, palette, radius, type as typeScale, useTheme } from '@/theme';
 
 /** Full profile of someone from Discover (design: "Leo's profile"). */

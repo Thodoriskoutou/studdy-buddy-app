@@ -8,7 +8,7 @@ import { TAB_BAR_SPACE } from '@/components/FloatingTabBar';
 import { LogoMark } from '@/components/Logo';
 import { formatTime } from '@/features/social/chat';
 import { type MatchRow, useMatches, usePartner } from '@/features/social/hooks';
-import { currentUid } from '@/lib/firebase';
+import { currentUid } from '@/lib/backend';
 import { fonts, gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 /** Chats: everyone I matched with, newest conversation first. */

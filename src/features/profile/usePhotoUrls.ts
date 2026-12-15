@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { callables, type SignedPhoto } from '@/lib/firebase';
+import { callables, type SignedPhoto } from '@/lib/backend';
 
 /**
  * Short-lived links for your own photos. Refetches whenever the list changes

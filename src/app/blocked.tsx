@@ -1,4 +1,3 @@
-import { deleteDoc, doc } from '@react-native-firebase/firestore';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
@@ -6,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { callables, currentUid, db } from '@/lib/firebase';
+import { callables, currentUid, supabase } from '@/lib/backend';
 import { gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 type Person = { uid: string; firstName: string; at: number | null };
@@ -37,11 +36,8 @@ export default function Blocked() {
     const me = currentUid();
     if (!me) return;
     setPeople((list) => list?.filter((x) => x.uid !== p.uid) ?? null);
-    try {
-      await deleteDoc(doc(db(), 'users', me, 'blocks', p.uid));
-    } catch {
-      load();
-    }
+    const { error } = await supabase.rpc('unblock_person', { other: p.uid });
+    if (error) load();
   }
 
   return (
