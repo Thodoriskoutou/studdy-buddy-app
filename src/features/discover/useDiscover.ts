@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { callables, type DiscoverCard, type Filters } from '@/lib/firebase';
+import { callables, type DiscoverCard, type Filters } from '@/lib/backend';
 import { locationPermission, shareApproximateLocation, type LocationState } from '@/lib/location';
 
 import { cardStore } from './cardStore';

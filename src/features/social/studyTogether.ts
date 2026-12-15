@@ -1,4 +1,4 @@
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 
 export type StudyTogetherResult =
   | { kind: 'sent' }

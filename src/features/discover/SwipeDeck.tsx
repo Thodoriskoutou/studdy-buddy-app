@@ -12,7 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { DiscoverCard } from '@/lib/firebase';
+import type { DiscoverCard } from '@/lib/backend';
 import { fonts, palette, radius } from '@/theme';
 
 import { DiscoverCardView } from './DiscoverCardView';

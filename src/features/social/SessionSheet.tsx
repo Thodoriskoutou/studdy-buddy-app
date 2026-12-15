@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import { Sheet } from '@/components/Sheet';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { fonts, radius, type as typeScale, useTheme } from '@/theme';
 
 const TIMES = ['09:00', '10:00', '12:00', '14:00', '16:00', '17:00', '18:00', '19:00', '20:00'];

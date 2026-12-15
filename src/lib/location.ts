@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { callables } from './firebase';
+import { callables } from './backend';
 
 export type LocationState = 'granted' | 'denied' | 'undetermined';
 

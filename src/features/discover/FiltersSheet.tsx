@@ -8,7 +8,7 @@ import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { TextField } from '@/components/TextField';
 import { LEVELS, SCHOOL_TYPES } from '@/features/onboarding/data';
-import type { Filters } from '@/lib/firebase';
+import type { Filters } from '@/lib/backend';
 import { fonts, radius, type as typeScale, useTheme } from '@/theme';
 
 import { DEFAULT_FILTERS } from './filters';

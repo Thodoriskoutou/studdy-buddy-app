@@ -4,9 +4,10 @@ import { safeRoute } from '../push';
 
 // babel-jest hoists these mocks above the imports.
 
-jest.mock('@react-native-firebase/messaging', () => ({}));
+jest.mock('expo-notifications', () => ({}));
+jest.mock('expo-constants', () => ({}));
 jest.mock('@react-native-async-storage/async-storage', () => ({}));
-jest.mock('../firebase', () => ({ callables: {} }));
+jest.mock('../backend', () => ({ callables: {} }));
 
 describe('safeRoute', () => {
   it('allows the screens a notification may open', () => {

@@ -1,7 +1,5 @@
-import { doc, onSnapshot } from '@react-native-firebase/firestore';
-import { useEffect, useState } from 'react';
-
-import { currentUid, db } from '@/lib/firebase';
+import { currentUid, supabase } from '@/lib/backend';
+import { useLive } from '@/lib/live';
 
 export type MyProfile = {
   firstName: string;
@@ -20,39 +18,35 @@ export type MyProfile = {
   paused: boolean;
 };
 
-/** Live copy of your own public profile (profiles/{uid}). */
+/** Live copy of your own public profile. */
 export function useMyProfile(): { profile: MyProfile | null; loading: boolean } {
   const uid = currentUid();
-  const [state, setState] = useState<{ profile: MyProfile | null; loading: boolean }>({ profile: null, loading: !!uid });
-  useEffect(() => {
-    if (!uid) return;
-    return onSnapshot(
-      doc(db(), 'profiles', uid),
-      (snap) => {
-        const d = snap.data();
-        setState({
-          loading: false,
-          profile: d
-            ? {
-                firstName: d.firstName ?? '',
-                age: d.age ?? 0,
-                schoolType: d.schoolType ?? 'other',
-                school: d.school ?? '',
-                programme: d.programme ?? '',
-                level: d.level ?? '',
-                bio: d.bio ?? '',
-                strong: d.strong ?? [],
-                weak: d.weak ?? [],
-                tags: d.tags ?? [],
-                photos: d.photos ?? [],
-                boostUntil: d.boostUntil?.toMillis?.() ?? 0,
-                paused: d.paused === true,
-              }
-            : null,
-        });
-      },
-      () => setState({ profile: null, loading: false }),
-    );
-  }, [uid]);
-  return state;
+  const { value, loading } = useLive<MyProfile | null>(
+    [{ table: 'profiles', filter: `id=eq.${uid}` }],
+    async () => {
+      const { data: d, error } = await supabase.from('profiles').select('*').eq('id', uid!).maybeSingle();
+      if (error) throw error;
+      return d
+        ? {
+            firstName: d.first_name ?? '',
+            age: d.age ?? 0,
+            schoolType: d.school_type ?? 'other',
+            school: d.school ?? '',
+            programme: d.programme ?? '',
+            level: d.level ?? '',
+            bio: d.bio ?? '',
+            strong: d.strong ?? [],
+            weak: d.weak ?? [],
+            tags: d.tags ?? [],
+            photos: d.photos ?? [],
+            boostUntil: d.boost_until ? Date.parse(d.boost_until) : 0,
+            paused: d.paused === true,
+          }
+        : null;
+    },
+    [uid],
+    null,
+    !!uid,
+  );
+  return { profile: value, loading };
 }

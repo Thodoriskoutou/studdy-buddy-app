@@ -22,23 +22,23 @@ jobs:
       - run: npm run lint
       - run: npm test
 
-  functions:
+  supabase:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: functions
+        working-directory: supabase
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: functions/package-lock.json
-      - uses: actions/setup-java@v4
+          cache-dependency-path: supabase/package-lock.json
+      - uses: denoland/setup-deno@v2
         with:
-          distribution: temurin
-          java-version: 21
+          deno-version: v2.x
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run test:rules
+      - run: npm run check:functions
+      - run: npm run test:db # PostgreSQL is preinstalled on ubuntu-latest

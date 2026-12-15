@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressableScale } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { TextField } from '@/components/TextField';
-import { callables, type ReportItem } from '@/lib/firebase';
+import { callables, type ReportItem } from '@/lib/backend';
 import { gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 /**
@@ -140,7 +140,7 @@ export default function Admin() {
 
 /**
  * Deletion requested by email (the /delete-account page). Find the uid in
- * Firebase console › Authentication after confirming who is asking.
+ * Supabase dashboard › Authentication › Users after confirming who is asking.
  */
 function DeleteOnRequest() {
   const { colors } = useTheme();

@@ -1,4 +1,4 @@
-/** First name only, at most 40 characters (matches the Firestore rule). */
+/** First name only, at most 40 characters (matches the server check). */
 export function cleanFirstName(raw: string) {
   return raw.replace(/\s+/g, ' ').trim().slice(0, 40);
 }

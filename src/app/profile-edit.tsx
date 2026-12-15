@@ -12,7 +12,7 @@ import { SubjectSection } from '@/features/onboarding/SubjectSection';
 import { cleanFirstName, cleanSubject } from '@/features/onboarding/validate';
 import { PhotoManager } from '@/features/profile/PhotoManager';
 import { useMyProfile, type MyProfile } from '@/features/profile/useMyProfile';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { gutter, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 const MAX_BIO = 300;

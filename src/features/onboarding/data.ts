@@ -14,7 +14,7 @@ export const SCHOOL_TYPES: { id: SchoolType; name: string; placeholder: string; 
 export const LEVELS = ["Bachelor's", "Master's", 'PhD', 'Diploma or certificate', 'Foundation year', 'Other'] as const;
 export type Level = (typeof LEVELS)[number];
 
-/** Limits match the draft Firestore rules (strong/weak ≤ 8, photos ≤ 6). */
+/** Limits match the server checks (strong/weak ≤ 8, photos ≤ 6). */
 export const MAX_SUBJECTS_EACH = 8;
 export const MIN_PHOTOS = 2;
 export const MAX_PHOTOS = 6;

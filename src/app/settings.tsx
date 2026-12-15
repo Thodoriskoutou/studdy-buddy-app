@@ -10,7 +10,7 @@ import { DeleteSheet, ExportSheet } from '@/features/settings/AccountSheets';
 import { Group, Row } from '@/features/settings/Row';
 import { setPushSetting, useIsAdmin, useUserSettings } from '@/features/settings/useSettings';
 import { lastProvider, signOut, type Provider } from '@/lib/auth';
-import { callables } from '@/lib/firebase';
+import { callables } from '@/lib/backend';
 import { hapticsEnabled, setHapticsEnabled } from '@/lib/haptics';
 import { HELP_URL, openLink, PRIVACY_URL, TERMS_URL } from '@/lib/links';
 import { enablePush } from '@/lib/push';

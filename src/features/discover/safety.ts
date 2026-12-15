@@ -1,6 +1,4 @@
-import { addDoc, collection, doc, serverTimestamp, setDoc } from '@react-native-firebase/firestore';
-
-import { auth, db } from '@/lib/firebase';
+import { supabase } from '@/lib/backend';
 
 export const REPORT_REASONS = [
   'Fake profile or scam',
@@ -12,27 +10,22 @@ export const REPORT_REASONS = [
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 
-const me = () => {
-  const uid = auth().currentUser?.uid;
-  if (!uid) throw new Error('Not signed in');
-  return uid;
-};
+async function call(fn: string, args: Record<string, unknown>) {
+  const { error } = await supabase.rpc(fn, args);
+  if (error) throw error;
+}
 
 /** Hides someone from Discover for 30 days. */
 export async function skip(uid: string) {
-  await setDoc(doc(db(), 'users', me(), 'skips', uid), { at: serverTimestamp() });
+  await call('skip_person', { other: uid });
 }
 
-/** Blocking is silent: the other person is never told. */
+/** Blocking is silent: the other person is never told. It closes any chat at once. */
 export async function block(uid: string) {
-  await setDoc(doc(db(), 'users', me(), 'blocks', uid), { at: serverTimestamp() });
+  await call('block_person', { other: uid });
 }
 
-/** Reports go to the moderation queue (reports collection, write-only from the app). */
+/** Reports go to the moderation queue with a copy of the recent chat, kept 30 days. */
 export async function report(uid: string, reason: ReportReason, details: string, alsoBlock: boolean) {
-  const data: Record<string, unknown> = { reporter: me(), reported: uid, reason, createdAt: serverTimestamp() };
-  const trimmed = details.trim().slice(0, 1000);
-  if (trimmed) data.details = trimmed;
-  await addDoc(collection(db(), 'reports'), data);
-  if (alsoBlock) await block(uid);
+  await call('report_person', { reported: uid, reason, details: details.trim().slice(0, 1000), also_block: alsoBlock });
 }

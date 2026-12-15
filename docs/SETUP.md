@@ -1,98 +1,96 @@
-# Setting up Logto and Firebase
+# Setting up Supabase
 
-Phase 2 code is ready, but it needs a Logto tenant and a Firebase project. This is the one-time setup. Nothing here is a secret you paste into chat: the values below are public identifiers, and the only real secrets (Apple and Google client secrets) stay inside Logto.
+The backend runs on [Supabase](https://supabase.com): Postgres with row-level security for data, Storage for photos and exports, Supabase Auth for Apple and Google sign-in, and two Edge Functions (`api` and `revenuecat-webhook`). Push notifications go through Expo's push service. Everything here fits the Supabase free plan.
+
+Nothing here is a secret you paste into chat. The values the app needs (project URL and publishable key) are public; the real secrets (service keys, RevenueCat secret, Apple and Google client secrets) stay in the Supabase dashboard or in `supabase functions secrets`.
 
 The app's bundle id / package name is `app.studybuddy`. Change it in `app.json` **before** step 2 if you want a different one; it is hard to change after the app is in the stores.
 
-## 1. Firebase project
+## 1. Supabase project
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project (e.g. `study-buddy`). Analytics: off.
-2. Upgrade to **Blaze** and set budget alerts at **€1** and **€10** (Google Cloud console › Billing › Budgets & alerts).
-3. **Firestore**: create the database in **`eur3` (Europe)**, production mode.
-4. **Storage**: create the default bucket in an EU location.
-5. **Authentication**: click Get started. No sign-in providers need enabling; the app signs in with custom tokens from `exchangeToken`.
-6. **App Check**: register the iOS app with App Attest and the Android app with Play Integrity. For development builds, add a debug token and put it in `.env` as `EXPO_PUBLIC_APP_CHECK_DEBUG_TOKEN`.
-7. Project settings › Your apps: add an **iOS app** and an **Android app** with id `app.studybuddy`. Download `GoogleService-Info.plist` and `google-services.json` into the repo root (they are git-ignored).
-8. Put your project id in `.firebaserc` instead of `REPLACE_WITH_FIREBASE_PROJECT_ID`.
+1. In the [Supabase dashboard](https://supabase.com/dashboard), create a project in **Central EU (Frankfurt)**. Save the database password in your password manager. Turn on 2FA for your Supabase account.
+2. Project Settings › API keys: copy the **Project URL** and the **publishable** key (`sb_publishable_…`, or the legacy `anon` key). They go in `.env` in step 3.
+3. Free plan note: a free project pauses after a week with no traffic. Unpause it from the dashboard; upgrade to Pro (about $25 a month) before launch so it never pauses and gets daily backups.
 
-## 2. Logto tenant
+## 2. Sign-in (Supabase Auth)
 
-1. In [Logto Cloud](https://cloud.logto.io), create a tenant in the **EU** region. Turn on 2FA for your Logto account.
-2. **Connectors › Social**: add **Apple** and **Google** (each needs credentials from Apple Developer and Google Cloud; Logto's connector pages walk through it). No other connectors.
-3. **API resources**: create one with identifier `https://api.studybuddy.app`, access token lifetime 3600 seconds.
-4. **Applications**: create a **Native** app.
-   - Redirect URI: `app.studybuddy://callback`
-   - Post sign-out redirect URI: `app.studybuddy://callback`
-   - Refresh token: rotation on.
-5. Copy the tenant endpoint (e.g. `https://abc123.logto.app`) and the app ID.
+Authentication › Sign In / Providers:
+
+1. **Email**: turn off. **Anonymous sign-ins**: off. The app only uses Apple and Google.
+2. **Apple**: turn on. Client IDs: `app.studybuddy` (native iOS sign-in) plus the Services ID you create for Android/web sign-in. Add the secret key Supabase asks for (from Apple Developer › Keys, "Sign in with Apple"). Supabase's Apple guide walks through it.
+3. **Google**: turn on with a Web client ID and secret from Google Cloud › APIs & Services › Credentials.
+4. Authentication › URL Configuration: add `app.studybuddy://callback` to **Redirect URLs**.
+
+Your user id is shown in Authentication › Users after you first sign in.
 
 ## 3. Configure the code
 
 ```bash
-cp .env.example .env               # fill in EXPO_PUBLIC_LOGTO_ENDPOINT and EXPO_PUBLIC_LOGTO_APP_ID
-echo "LOGTO_ENDPOINT=https://abc123.logto.app" > functions/.env.<your-project-id>
+cp .env.example .env      # fill in EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_KEY
+cp supabase/functions/.env.example supabase/functions/.env   # server secrets, see step 5 (git-ignored)
 ```
 
 ## 4. Deploy the backend
 
 ```bash
-cd functions && npm install && cd ..
-npx --prefix functions firebase login
-npx --prefix functions firebase deploy --only firestore,storage,functions
+npx supabase login
+npx supabase link --project-ref <your-project-ref>
+npx supabase db push                                   # tables, security rules, storage buckets
+npx supabase functions deploy api revenuecat-webhook --no-verify-jwt
+npx supabase secrets set --env-file supabase/functions/.env
 ```
 
-Then in Google Cloud console › Firestore › TTL, add a TTL policy on collection `rateLimits`, field `expireAt`.
+`--no-verify-jwt` is intended: the `api` function checks the sign-in token itself (and refuses suspended accounts), and the webhook is checked with its own secret.
 
-### Photos and Discover (phase 3)
+Every later schema change is a new file in `supabase/migrations/` and goes live with `npx supabase db push`.
 
-These are one-time steps in the Google Cloud console for the same project:
+## 5. Server secrets (`supabase/functions/.env`)
 
-1. **Cloud Vision API**: APIs & Services › Enable APIs › "Cloud Vision API". The photo check uses SafeSearch on the EU endpoint. The first 1,000 photos a month are free.
-2. **Signed photo links**: IAM › find the service account `PROJECT_NUMBER-compute@developer.gserviceaccount.com` (the one Cloud Functions runs as) and give it the role **Service Account Token Creator** on itself. Without it, Discover can't create the 15-minute photo links.
-3. **Storage bucket in the EU**: when you first open Storage in the Firebase console, pick an EU location (the default follows Firestore, `eur3`). The photo function is triggered by uploads to this bucket.
-4. **Indexes**: `firebase deploy --only firestore` also deploys `firestore.indexes.json` (two indexes Discover needs). They take a few minutes to build.
+| Name | Where it comes from | Needed for |
+|---|---|---|
+| `GOOGLE_VISION_API_KEY` | Google Cloud › enable "Cloud Vision API" › Credentials › API key, restricted to the Vision API | Photo safety check. Without it photos are accepted unchecked and the function logs a warning. **Set it before launch.** First 1,000 photos a month are free. |
+| `REVENUECAT_API_KEY` | RevenueCat › Project settings › API keys › Secret key (v1) | Pro sync and deleting the RevenueCat customer on account deletion |
+| `REVENUECAT_WEBHOOK_AUTH` | Any long random string, e.g. `Bearer ` + `openssl rand -hex 32` | Checks that webhook calls come from RevenueCat |
+| `EXPO_ACCESS_TOKEN` | expo.dev › Account settings › Access tokens (optional) | Only if you turn on "enhanced push security" in Expo |
 
-Budget check: Discover reads roughly 100 to 250 documents per refresh, so the free 50,000 reads a day covers a few hundred refreshes. The €1 budget alert will tell you long before it matters.
+`SUPABASE_URL` and the service key are provided to Edge Functions automatically.
 
-### Requests, chat and notifications (phase 4)
+## 6. Push notifications
 
-1. **Indexes**: `firebase deploy --only firestore` adds two more indexes (your chats list and incoming requests). Wait until they show "Enabled" in the console.
-2. **New functions**: the same deploy command ships `sendRequest`, `listRequests`, `revealRequest`, `respondToRequest`, `sendMessage`, `proposeSession`, `answerSession`, `registerPushToken`, `removePushToken` and the `onBlock` Firestore trigger. The first deploy of a Firestore trigger may ask to enable Eventarc; say yes.
-3. **iOS push (APNs)**: in the Apple Developer portal create an APNs key (Keys › + › Apple Push Notifications service), download the `.p8` file once, then in Firebase console › Project settings › Cloud Messaging › Apple app configuration upload it with its Key ID and your Team ID. Keep the `.p8` file out of git. Android push needs no extra step.
-4. **Push is opt-in**: the app asks once, after your first sent request, and only then shows the system prompt. Notifications never show message text on the lock screen, only who wrote.
+The app gets an Expo push token and the server sends through Expo's push service (free).
 
-Budget check: a message is one write plus one update; Firebase Cloud Messaging is free.
+1. Run `npx eas-cli@latest init` once and put the project id it prints in `.env` as `EAS_PROJECT_ID`.
+2. **iOS**: `npx eas-cli@latest credentials` creates and uploads the APNs key for you.
+3. **Android**: Android push still goes through Firebase Cloud Messaging, so create a free Firebase project (Spark plan, no card) only for this: add an Android app `app.studybuddy`, download `google-services.json` into the repo root (git-ignored) or point `GOOGLE_SERVICES_JSON` at it, and upload an FCM V1 service-account key with `npx eas-cli@latest credentials`. Nothing else in Firebase is used.
+4. Push is opt-in: the app asks once, after your first sent request. Notifications never show message text on the lock screen, only who wrote.
 
-### Pro, settings, safety and your data (phase 5)
+## 7. Pro (RevenueCat)
 
-**Secrets first.** Three functions use secrets from Google Secret Manager, and the deploy stops if they don't exist. Create them once (each command asks you to paste the value; nothing goes in git or chat):
+1. Create the products in App Store Connect and Google Play: a 1-week subscription (€1.99), a 1-month subscription (€4.99) and a 6-month subscription (€17.99). App Store subscriptions can't run for 5 months, so "Semester" is 6 months.
+2. In RevenueCat: add both apps, create the entitlement **`pro`** and attach all three products, then make the **current** offering hold three packages with the identifiers **`week`**, **`semester`** and **`month`** (or the built-in weekly, six-month and monthly packages; the app maps both).
+3. Integrations › Webhooks: URL `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`, Authorization header = exactly the value of `REVENUECAT_WEBHOOK_AUTH`.
+4. Put the **public** SDK keys in `.env` as `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. Without them the Pro screen says Pro isn't available yet.
 
-```bash
-npx --prefix functions firebase functions:secrets:set REVENUECAT_API_KEY      # RevenueCat › Project settings › API keys › Secret API key (v1)
-npx --prefix functions firebase functions:secrets:set REVENUECAT_WEBHOOK_AUTH  # any long random string, e.g. "Bearer " + openssl rand -hex 32
-npx --prefix functions firebase functions:secrets:set LOGTO_M2M_SECRET        # from step 3 below
-```
+## 8. Admins, moderation and data
 
-1. **RevenueCat**
-   - Create the products in App Store Connect and Google Play: a 1-week subscription (€1.99), a 1-month subscription (€4.99) and a 6-month subscription (€17.99). App Store subscriptions can't run for 5 months, so "Semester" is 6 months.
-   - In RevenueCat: add both apps, create the entitlement **`pro`** and attach all three products, then make the **current** offering hold three packages with the identifiers **`week`**, **`semester`** and **`month`** (or the built-in weekly, six-month and monthly packages; the app maps both).
-   - Integrations › Webhooks: URL `https://europe-west1-<project-id>.cloudfunctions.net/revenueCatWebhook`, Authorization header = exactly the value you stored in `REVENUECAT_WEBHOOK_AUTH`.
-   - Put the **public** SDK keys in `.env` as `EXPO_PUBLIC_REVENUECAT_IOS_KEY` and `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`. Without them the Pro screen says Pro isn't available yet.
-2. **Admins** (report review): in the Firestore console create `admins/<your uid>` with any field, e.g. `addedAt`. Your uid is your Logto user id (Firebase console › Authentication). Settings then shows "Review reports". Three upheld reports suspend an account.
-3. **Logto machine-to-machine app** (so Delete account also deletes the sign-in account): Logto console › Applications › Create › Machine-to-machine, give it the **Logto Management API access** role. Put its App ID in `functions/.env.<project>` as `LOGTO_M2M_APP_ID=…` and its secret in the `LOGTO_M2M_SECRET` secret. On Logto Cloud also set `LOGTO_MANAGEMENT_RESOURCE=https://<tenant-id>.logto.app/api` if you use a custom domain.
-4. **TTL policies** (Google Cloud console › Firestore › TTL): collection `reportEvidence`, field `expireAt`. Reported chats are then removed after 30 days.
-5. **Storage lifecycle** for data exports (Cloud Storage › your bucket › Lifecycle › Add rule): delete objects with prefix `exports/` older than 8 days. Links last 7 days.
-6. **Deletion follow-ups**: if any step of Delete account fails (for example Logto was down), the uid lands in `deletionFollowUps`. Check that collection weekly and finish those by hand; GDPR gives you 30 days.
-7. **Website**: the privacy policy, terms, help and account-deletion pages are in `site/` and deploy with Firebase Hosting (phase 6, see STORE.md). Set `EXPO_PUBLIC_SITE_URL` to that address.
-8. **Report retention**: add a second TTL policy on collection `reports`, field `expireAt`. Resolved reports are then removed after 12 months, as the privacy policy says.
+1. **Admins** (report review): in the SQL editor run `insert into admins (id) values ('<your user id>');`. Settings then shows "Review reports". Three upheld reports suspend an account (and ban its sign-in).
+2. **Deletion follow-ups**: if any step of Delete account fails (for example RevenueCat was down), the user id lands in the `deletion_follow_ups` table. Check it weekly and finish those by hand; GDPR gives you 30 days.
+3. **Clean-up jobs** (optional, Database › Cron): reported chats are kept 30 days and resolved reports 12 months, as the privacy policy says. Schedule daily:
+   ```sql
+   delete from report_evidence where expire_at < now();
+   delete from reports where expire_at < now();
+   delete from rate_limits where expire_at < now();
+   ```
+   Data exports in the `exports` bucket can be removed after 8 days from Storage (links last 7 days).
+4. **Website**: the privacy policy, terms, help and account-deletion pages are in `site/` (static files). Host them free on Cloudflare Pages or Netlify (`site/_headers` sets security headers on both) and set `EXPO_PUBLIC_SITE_URL` to that address.
 
-### Launch (phase 6)
+## Launch
 
 See [STORE.md](STORE.md) for the legal pages, EAS builds, store listings, age ratings and privacy labels, and [SECURITY-REVIEW.md](SECURITY-REVIEW.md) for the pre-launch review.
 
-## 5. Run the app
+## Run the app
 
-React Native Firebase needs a development build (Expo Go can't load it):
+Native modules (Apple sign-in, notifications, RevenueCat) need a development build; Expo Go can't load them all:
 
 ```bash
 npx expo run:ios       # on a Mac with Xcode
@@ -104,7 +102,8 @@ npx eas-cli@latest build --profile development
 ## Tests
 
 ```bash
-npm test                         # app unit tests
-cd functions && npm test         # function unit tests
-cd functions && npm run test:rules   # Firestore + Storage rules in the emulator (needs Java 21+)
+npm test                              # app unit tests
+cd supabase && npm test               # server unit tests
+cd supabase && npm run test:db        # database security rules (needs PostgreSQL 15+ installed locally)
+cd supabase && npm run check:functions   # type-check the Edge Functions with Deno
 ```

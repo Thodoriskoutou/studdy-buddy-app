@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Filters } from '@/lib/firebase';
+import type { Filters } from '@/lib/backend';
 
 export const DEFAULT_FILTERS: Filters = { maxKm: 25, includeOnline: true, schoolTypes: [], learn: null, course: null, levels: [] };
 const KEY = 'studybuddy.discover.filters';

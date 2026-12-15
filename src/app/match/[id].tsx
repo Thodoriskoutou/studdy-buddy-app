@@ -1,4 +1,3 @@
-import { doc, getDoc } from '@react-native-firebase/firestore';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +11,7 @@ import { Logo } from '@/components/Logo';
 import { useMyProfile } from '@/features/profile/useMyProfile';
 import { usePhotoUrls } from '@/features/profile/usePhotoUrls';
 import { usePartner } from '@/features/social/hooks';
-import { currentUid, db } from '@/lib/firebase';
+import { currentUid, supabase } from '@/lib/backend';
 import { fonts, gutter, minTouch, palette, radius, type as typeScale } from '@/theme';
 import { haptics } from '@/lib/haptics';
 
@@ -28,12 +27,11 @@ export default function Match() {
 
   useEffect(() => {
     if (!id || !me) return;
-    getDoc(doc(db(), 'matches', id))
-      .then((s) => {
-        const d = s.data();
+    Promise.resolve(supabase.from('matches').select('member_a, member_b, swap').eq('id', id).maybeSingle())
+      .then(({ data: d }) => {
         if (!d) return;
         setInfo({
-          other: (d.members as string[]).find((m) => m !== me) ?? '',
+          other: d.member_a === me ? d.member_b : d.member_a,
           learns: d.swap?.[me]?.learns ?? [],
           teaches: d.swap?.[me]?.teaches ?? [],
         });

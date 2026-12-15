@@ -1,33 +1,27 @@
-import {
-  collection,
-  doc,
-  getDoc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  where,
-  type Timestamp,
-} from '@react-native-firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { callables, currentUid, db } from '@/lib/firebase';
+import { callables, currentUid, supabase } from '@/lib/backend';
+import { useLive } from '@/lib/live';
 
-type Ts = Timestamp | null | undefined;
-const millis = (t: Ts) => (t ? t.toMillis() : 0);
+const millis = (iso: string | null | undefined) => (iso ? Date.parse(iso) : 0);
 
-/** Live number of pending requests to me, for the tab badge. */
+/** Number of pending requests to me, for the tab badge (refreshed every minute and on new matches). */
 export function useRequestCount(): number {
   const uid = currentUid();
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!uid) return;
-    const q = query(collection(db(), 'requests'), where('to', '==', uid), where('status', '==', 'pending'), limit(99));
-    return onSnapshot(q, (s) => setCount(s.size), () => {});
-  }, [uid]);
-  return count;
+  const { value } = useLive<number>(
+    [{ table: 'matches' }],
+    async () => {
+      const { data, error } = await supabase.rpc('pending_request_count');
+      if (error) throw error;
+      return data as number;
+    },
+    [uid],
+    0,
+    !!uid,
+    60_000,
+  );
+  return value;
 }
-
 export type MatchRow = {
   id: string;
   other: string;
@@ -41,41 +35,36 @@ export type MatchRow = {
 /** My active chats, newest first, with an unread flag. */
 export function useMatches(): { rows: MatchRow[]; loading: boolean } {
   const uid = currentUid();
-  const [state, setState] = useState<{ rows: MatchRow[]; loading: boolean }>({ rows: [], loading: !!uid });
-  useEffect(() => {
-    if (!uid) return;
-    const q = query(
-      collection(db(), 'matches'),
-      where('members', 'array-contains', uid),
-      where('status', '==', 'active'),
-      orderBy('lastActivityAt', 'desc'),
-      limit(100),
-    );
-    return onSnapshot(
-      q,
-      (s) =>
-        setState({
-          loading: false,
-          rows: s.docs.map((d) => {
-            const data = d.data();
-            const other = (data.members as string[]).find((m) => m !== uid) ?? '';
-            const last = data.lastMessage ?? null;
-            const lastAt = millis(data.lastActivityAt);
-            return {
-              id: d.id,
-              other,
-              learns: data.swap?.[uid]?.learns ?? [],
-              teaches: data.swap?.[uid]?.teaches ?? [],
-              lastMessage: last,
-              lastActivityAt: lastAt,
-              unread: !!last && last.sender !== uid && lastAt > millis(data.read?.[uid]),
-            };
-          }),
-        }),
-      () => setState((p) => ({ ...p, loading: false })),
-    );
-  }, [uid]);
-  return state;
+  const { value, loading } = useLive<MatchRow[]>(
+    [{ table: 'matches' }],
+    async () => {
+      const { data, error } = await supabase
+        .from('matches')
+        .select('id, member_a, member_b, swap, last_message, last_activity_at, read')
+        .eq('status', 'active')
+        .or(`member_a.eq.${uid},member_b.eq.${uid}`)
+        .order('last_activity_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      return data.map((d) => {
+        const last = d.last_message ?? null;
+        const lastAt = millis(d.last_activity_at);
+        return {
+          id: d.id,
+          other: d.member_a === uid ? d.member_b : d.member_a,
+          learns: d.swap?.[uid!]?.learns ?? [],
+          teaches: d.swap?.[uid!]?.teaches ?? [],
+          lastMessage: last,
+          lastActivityAt: lastAt,
+          unread: !!last && last.sender !== uid && lastAt > millis(d.read?.[uid!]),
+        };
+      });
+    },
+    [uid],
+    [],
+    !!uid,
+  );
+  return { rows: value, loading };
 }
 
 export function useUnreadChats(): number {
@@ -97,8 +86,7 @@ export function usePartner(uid: string | undefined): Partner | null {
     let alive = true;
     (async () => {
       try {
-        const snap = await getDoc(doc(db(), 'profiles', uid));
-        const d = snap.data();
+        const { data: d } = await supabase.from('profiles').select('first_name, age, programme').eq('id', uid).maybeSingle();
         if (!d) return;
         let photo: string | null = null;
         try {
@@ -107,7 +95,7 @@ export function usePartner(uid: string | undefined): Partner | null {
         } catch {
           photo = null;
         }
-        const p: Partner = { uid, firstName: d.firstName, age: d.age, programme: d.programme, photo };
+        const p: Partner = { uid, firstName: d.first_name, age: d.age, programme: d.programme, photo };
         partnerCache.set(uid, { partner: p, until: Date.now() + 10 * 60_000 });
         if (alive) setPartner(p);
       } catch {
