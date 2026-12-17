@@ -2,6 +2,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { isDemo } from './demo/mode';
+import { onDemoChange } from './demo/store';
 import { supabase } from './supabase';
 
 export type LiveSource = { table: string; filter?: string };
@@ -59,11 +61,19 @@ export function useLive<T>(
     };
 
     refresh();
-    let channel: RealtimeChannel | null = supabase.channel(`live-${++channelCount}`);
-    for (const s of sources) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: s.table, filter: s.filter }, refresh);
+    let channel: RealtimeChannel | null = null;
+    let stopDemo: (() => void) | null = null;
+    if (isDemo()) {
+      // The demo's pretend server says when a table changed.
+      const tables = new Set(sources.map((s) => s.table));
+      stopDemo = onDemoChange((table) => tables.has(table) && refresh());
+    } else {
+      channel = supabase.channel(`live-${++channelCount}`);
+      for (const s of sources) {
+        channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: s.table, filter: s.filter }, refresh);
+      }
+      channel.subscribe();
     }
-    channel.subscribe();
     const appState = AppState.addEventListener('change', (st) => {
       if (st === 'active') refresh();
     });
@@ -73,6 +83,7 @@ export function useLive<T>(
       appState.remove();
       if (timer) clearInterval(timer);
       if (channel) supabase.removeChannel(channel);
+      stopDemo?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, ...deps]);

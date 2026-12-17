@@ -3,6 +3,8 @@ import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 
 import { config } from './config';
+import { isDemo } from './demo/mode';
+import { demoFetch } from './demo/server';
 
 /**
  * Session tokens live only in the keychain / keystore (expo-secure-store),
@@ -38,7 +40,14 @@ const secureStorage = {
 
 const native = Platform.OS === 'ios' || Platform.OS === 'android';
 
-export const supabase = createClient(config.supabaseUrl || 'https://not-configured.invalid', config.supabaseKey || 'not-configured', {
+/** Base address for Supabase requests (a placeholder until .env is filled in; the demo never goes online). */
+export const supabaseUrl = config.supabaseUrl || 'https://not-configured.invalid';
+
+/** fetch, or the on-device pretend server while the demo account is signed in. */
+export const appFetch: typeof fetch = (input, init) => (isDemo() ? demoFetch(input, init) : fetch(input, init));
+
+export const supabase = createClient(supabaseUrl, config.supabaseKey || 'not-configured', {
+  global: { fetch: appFetch },
   auth: {
     storage: native ? secureStorage : undefined,
     persistSession: native,

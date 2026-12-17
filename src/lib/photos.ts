@@ -2,6 +2,8 @@ import { randomUUID } from 'expo-crypto';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { callables, currentUid, supabase, type PhotoResult } from './backend';
+import { isDemo } from './demo/mode';
+import { rememberDemoPhoto } from './demo/server';
 
 export type { PhotoResult };
 
@@ -64,6 +66,8 @@ export async function uploadPhoto(localUri: string): Promise<PhotoResult> {
   if (!uid) throw new Error('Not signed in');
   const id = randomUUID().replace(/-/g, '');
   const bytes = await prepare(localUri);
+  // The demo has no photo server: it shows the photo straight from the phone.
+  if (isDemo()) await rememberDemoPhoto(id, localUri);
   const { error } = await supabase.storage.from('uploads').upload(`${uid}/${id}.jpg`, bytes, { contentType: 'image/jpeg' });
   if (error) throw error;
   try {

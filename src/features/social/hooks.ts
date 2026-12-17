@@ -106,5 +106,7 @@ export function usePartner(uid: string | undefined): Partner | null {
       alive = false;
     };
   }, [uid]);
-  return partner;
+  // Loaded elsewhere (e.g. the Chats list) after this screen first rendered: use that copy.
+  if (partner?.uid === uid) return partner;
+  return cached?.partner ?? null;
 }
