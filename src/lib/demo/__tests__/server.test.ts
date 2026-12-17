@@ -1,7 +1,13 @@
-jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 
 import { demoFetch } from '../server';
 import { DEMO_UID, resetState } from '../store';
+
+// babel-jest hoists this above the imports.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
 
 const base = 'https://not-configured.invalid';
 
@@ -19,7 +25,9 @@ beforeEach(async () => {
   jest.useFakeTimers();
   await resetState();
 });
-afterEach(() => jest.useRealTimers());
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 test('the demo user has a profile and Discover cards ranked by swap fit', async () => {
   expect(await table(`profiles?select=*&id=eq.${DEMO_UID}`)).toHaveLength(1);
@@ -44,7 +52,7 @@ test('messages are stored and the other person replies', async () => {
   await api('sendMessage', { matchId: 'demo-match-leo', text: 'See you at 5?' });
   jest.advanceTimersByTime(2000);
   await Promise.resolve();
-  await new Promise((r) => jest.requireActual<typeof globalThis>('timers').setImmediate(r));
+  await new Promise((r) => jest.requireActual<{ setImmediate: (fn: () => void) => void }>('timers').setImmediate(() => r(undefined)));
   const msgs = await table('messages?select=*&match_id=eq.demo-match-leo&order=created_at.desc&limit=100');
   expect(msgs.some((m) => m.text === 'See you at 5?')).toBe(true);
   expect(msgs.length).toBeGreaterThanOrEqual(5);
