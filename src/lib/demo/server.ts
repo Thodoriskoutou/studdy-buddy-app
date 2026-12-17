@@ -453,7 +453,20 @@ const matches = (row: Row, col: string, op: string, value: string) => {
   return true;
 };
 
-function select(s: DemoState, table: string, params: URLSearchParams): Row[] {
+/** Query string → pairs, by hand (React Native's URL has no full searchParams). */
+function queryPairs(query: string): [string, string][] {
+  return query
+    .replace(/^\?/, '')
+    .split('&')
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf('=');
+      const decode = (x: string) => decodeURIComponent(x.replace(/\+/g, ' '));
+      return at === -1 ? [decode(part), ''] : [decode(part.slice(0, at)), decode(part.slice(at + 1))];
+    });
+}
+
+function select(s: DemoState, table: string, params: [string, string][]): Row[] {
   let out = rows(s, table);
   let order: { col: string; desc: boolean } | null = null;
   let limit = Infinity;
@@ -482,8 +495,8 @@ function select(s: DemoState, table: string, params: URLSearchParams): Row[] {
 
 /** Stands in for fetch() while the demo account is signed in. */
 export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
-  const path = url.pathname;
+  const href = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const [path, query = ''] = href.replace(/^[a-z]+:\/\/[^/]+/i, '').split('?');
   const method = (init?.method ?? 'GET').toUpperCase();
   let body: Body = {};
   if (typeof init?.body === 'string') {
@@ -517,7 +530,7 @@ export async function demoFetch(input: RequestInfo | URL, init?: RequestInit): P
     if (path.startsWith('/rest/v1/')) {
       const table = path.split('/').pop() ?? '';
       if (method !== 'GET') return json({ message: 'Read only in the demo.' }, 403);
-      return json(select(s, table, url.searchParams));
+      return json(select(s, table, queryPairs(query)));
     }
     if (path.startsWith('/storage/v1/')) {
       return json({ Key: path.replace('/storage/v1/object/', ''), Id: newId() });
