@@ -38,6 +38,10 @@ describe('validateSession', () => {
     expect(() => validateSession({ ...ok, place: '' }, now)).toThrow();
     expect(() => validateSession({ ...ok, at: 'soon' }, now)).toThrow();
   });
+  it('allows a one-way session with only one subject', () => {
+    expect(validateSession({ ...ok, teach: '' }, now)).toMatchObject({ learn: 'Integrals', teach: '' });
+    expect(validateSession({ ...ok, learn: undefined }, now)).toMatchObject({ learn: '', teach: 'Depreciation' });
+  });
 });
 
 describe('ids', () => {

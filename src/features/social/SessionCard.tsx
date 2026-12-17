@@ -43,7 +43,7 @@ export function SessionCard({ matchId, messageId, session, mine, name, onOtherTi
       startDate: session.at,
       endDate: end,
       location: session.place,
-      notes: `You learn ${learn}. You teach ${teach}.`,
+      notes: [learn && `You learn ${learn}.`, teach && `You teach ${teach}.`].filter(Boolean).join(' ') || undefined,
     }).catch(() => {});
   }
 
@@ -76,12 +76,16 @@ export function SessionCard({ matchId, messageId, session, mine, name, onOtherTi
       </View>
       <View style={styles.bottom}>
         <View style={styles.swap}>
-          <Text style={[styles.pill, { backgroundColor: colors.learnBg, color: colors.learn }]} numberOfLines={1}>
-            You learn {learn}
-          </Text>
-          <Text style={[styles.pill, { backgroundColor: colors.teachBg, color: colors.teach }]} numberOfLines={1}>
-            You teach {teach}
-          </Text>
+          {learn ? (
+            <Text style={[styles.pill, { backgroundColor: colors.learnBg, color: colors.learn }]} numberOfLines={1}>
+              You learn {learn}
+            </Text>
+          ) : null}
+          {teach ? (
+            <Text style={[styles.pill, { backgroundColor: colors.teachBg, color: colors.teach }]} numberOfLines={1}>
+              You teach {teach}
+            </Text>
+          ) : null}
         </View>
         {session.status === 'proposed' ? (
           mine ? (

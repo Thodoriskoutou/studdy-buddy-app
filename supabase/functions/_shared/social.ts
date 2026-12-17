@@ -45,7 +45,10 @@ export function cleanMessage(raw: unknown): string {
 
 export type SessionInput = { at: Date; place: string; learn: string; teach: string };
 
-/** A study session must be in the next 60 days, with a short place and subjects from the swap. */
+/**
+ * A study session must be in the next 60 days, with a short place. The subjects are optional:
+ * in a one-way match one of you has nothing to teach the other.
+ */
 export function validateSession(raw: unknown, now = new Date()): SessionInput {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const at = typeof r.at === 'string' ? new Date(r.at) : new Date(NaN);
@@ -58,7 +61,11 @@ export function validateSession(raw: unknown, now = new Date()): SessionInput {
     if (s.length === 0 || s.length > max) throw new Error(`${field} must be 1–${max} characters`);
     return s;
   };
-  return { at, place: text(r.place, 'Place', MAX_PLACE), learn: text(r.learn, 'Subject', 60), teach: text(r.teach, 'Subject', 60) };
+  const subject = (v: unknown) => {
+    if (v == null || v === '') return '';
+    return text(v, 'Subject', 60);
+  };
+  return { at, place: text(r.place, 'Place', MAX_PLACE), learn: subject(r.learn), teach: subject(r.teach) };
 }
 
 /** Lock-screen text never includes message content (privacy). */

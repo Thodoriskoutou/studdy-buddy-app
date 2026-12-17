@@ -46,7 +46,8 @@ export function SessionSheet({ visible, matchId, name, learns, teaches, onClose 
   const [h, m] = time.split(':').map(Number);
   at.setHours(h, m, 0, 0);
   const past = at.getTime() < days[0].getTime(); // days[0] is now; the server checks too
-  const ok = !past && place.trim().length > 0 && learn.trim().length > 0 && teach.trim().length > 0;
+  // In a one-way match one list is empty; the session then covers only the other subject.
+  const ok = !past && place.trim().length > 0;
 
   async function send() {
     if (!ok || busy) return;
