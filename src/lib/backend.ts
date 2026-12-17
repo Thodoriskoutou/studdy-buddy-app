@@ -1,5 +1,5 @@
 import { config } from './config';
-import { currentUid, supabase } from './supabase';
+import { appFetch, currentUid, supabase, supabaseUrl } from './supabase';
 
 export { currentUid, supabase };
 
@@ -29,7 +29,7 @@ function callable<Req, Res>(name: string) {
     if (!token) throw new ApiError('unauthenticated', 'Sign in first.');
     let res: Response;
     try {
-      res = await fetch(`${config.supabaseUrl}/functions/v1/api/${name}`, {
+      res = await appFetch(`${supabaseUrl}/functions/v1/api/${name}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}`, apikey: config.supabaseKey, 'Content-Type': 'application/json' },
         body: JSON.stringify(body ?? {}),

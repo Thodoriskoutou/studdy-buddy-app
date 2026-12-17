@@ -9,21 +9,22 @@ import { Highlight } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 import { SwapTicket } from '@/components/SwapTicket';
-import { SignInCancelled, signIn, type Provider } from '@/lib/auth';
+import { SignInCancelled, signIn, signInDemo } from '@/lib/auth';
+import { demoAvailable } from '@/lib/demo/mode';
 import { HELP_URL, PRIVACY_URL, TERMS_URL, openLink } from '@/lib/links';
 import { fonts, gutter, palette, minTouch, radius, type as typeScale, useTheme } from '@/theme';
 
 export default function Welcome() {
   const { colors } = useTheme();
-  const [busy, setBusy] = useState<Provider | null>(null);
+  const [busy, setBusy] = useState<'apple' | 'google' | 'demo' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSignIn(provider: Provider) {
+  async function onSignIn(provider: 'apple' | 'google' | 'demo') {
     if (busy) return;
     setBusy(provider);
     setError(null);
     try {
-      const { isNewUser } = await signIn(provider);
+      const { isNewUser } = provider === 'demo' ? await signInDemo() : await signIn(provider);
       if (isNewUser) router.push('/onboarding/name');
       else router.replace('/discover');
     } catch (e) {
@@ -82,6 +83,21 @@ export default function Welcome() {
             disabled={busy !== null && busy !== 'google'}
             onPress={() => onSignIn('google')}
           />
+          <Text
+            accessibilityRole="button"
+            onPress={() => !busy && router.push('/email')}
+            style={[typeScale.label, styles.textButton, { color: colors.onSheet }]}>
+            Continue with email
+          </Text>
+          {demoAvailable ? (
+            <Text
+              accessibilityRole="button"
+              accessibilityHint="Try the app with made-up people. Nothing is sent anywhere."
+              onPress={() => onSignIn('demo')}
+              style={[typeScale.label, styles.textButton, { color: palette.copperLight }]}>
+              {busy === 'demo' ? 'Opening the demo…' : 'Try the demo account'}
+            </Text>
+          ) : null}
           {error ? (
             <Text accessibilityRole="alert" style={[typeScale.label, styles.error, { color: palette.copperLight }]}>
               {error}
@@ -142,5 +158,6 @@ const styles = StyleSheet.create({
   legal: { fontFamily: fonts.body, lineHeight: 18, textAlign: 'center', marginTop: 6 },
   error: { textAlign: 'center', fontFamily: fonts.body },
   legalLink: { textDecorationLine: 'underline' },
+  textButton: { minHeight: minTouch, textAlign: 'center', textAlignVertical: 'center', paddingVertical: 12, fontFamily: fonts.overline },
   trouble: { minHeight: minTouch, textAlign: 'center', textAlignVertical: 'center', paddingVertical: 13, fontFamily: fonts.overline },
 });

@@ -9,7 +9,7 @@ import { useIsPro } from '@/features/pro/useIsPro';
 import { DeleteSheet, ExportSheet } from '@/features/settings/AccountSheets';
 import { Group, Row } from '@/features/settings/Row';
 import { setPushSetting, useIsAdmin, useUserSettings } from '@/features/settings/useSettings';
-import { lastProvider, signOut, type Provider } from '@/lib/auth';
+import { PROVIDER_NAMES, lastProvider, signOut, type Provider } from '@/lib/auth';
 import { callables } from '@/lib/backend';
 import { hapticsEnabled, setHapticsEnabled } from '@/lib/haptics';
 import { HELP_URL, openLink, PRIVACY_URL, TERMS_URL } from '@/lib/links';
@@ -108,7 +108,7 @@ export default function Settings() {
         <Group title="Account">
           <Row
             icon="user"
-            title={provider ? `Signed in with ${provider === 'apple' ? 'Apple' : 'Google'}` : 'Signed in'}
+            title={provider ? `Signed in with ${PROVIDER_NAMES[provider] ?? provider}` : 'Signed in'}
             detail="Your sign-in is handled by Apple or Google. We never see your password."
           />
           <Row
