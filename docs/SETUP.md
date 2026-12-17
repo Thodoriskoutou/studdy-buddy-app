@@ -16,10 +16,11 @@ The app's bundle id / package name is `app.studybuddy`. Change it in `app.json` 
 
 Authentication › Sign In / Providers:
 
-1. **Email**: turn off. **Anonymous sign-ins**: off. The app only uses Apple and Google.
+1. **Email**: turn on, with **Confirm email** on and a minimum password length of 8. The app offers "Continue with email" next to Apple and Google. **Anonymous sign-ins**: off.
 2. **Apple**: turn on. Client IDs: `app.studybuddy` (native iOS sign-in) plus the Services ID you create for Android/web sign-in. Add the secret key Supabase asks for (from Apple Developer › Keys, "Sign in with Apple"). Supabase's Apple guide walks through it.
 3. **Google**: turn on with a Web client ID and secret from Google Cloud › APIs & Services › Credentials.
-4. Authentication › URL Configuration: add `app.studybuddy://callback` to **Redirect URLs**.
+4. Authentication › URL Configuration: add `app.studybuddy://callback` to **Redirect URLs** (Apple/Google sign-in, and the links in confirmation and password reset emails).
+5. Supabase's built-in email sender is limited to a few emails an hour. Before launch, set up custom SMTP (Authentication › Emails › SMTP settings), e.g. with Resend or Brevo on their free plans.
 
 Your user id is shown in Authentication › Users after you first sign in.
 
@@ -89,6 +90,14 @@ The app gets an Expo push token and the server sends through Expo's push service
 See [STORE.md](STORE.md) for the legal pages, EAS builds, store listings, age ratings and privacy labels, and [SECURITY-REVIEW.md](SECURITY-REVIEW.md) for the pre-launch review.
 
 ## Run the app
+
+### Demo account (no backend needed)
+
+Development builds show **Try the demo account** on the Welcome screen. It signs in to a practice account with a finished profile, people to discover, three waiting requests and a chat with Leo, all served by a pretend backend on the phone (`src/lib/demo`). Nothing is sent anywhere, so it works before Supabase is set up. Some people match at once when you ask them (Sofia, Kostas), and chat partners answer after a moment.
+
+- Settings › Delete account on the demo resets it; the next "Try the demo account" starts with onboarding.
+- Store builds don't show the button. To offer it in a test build for others, build with `EXPO_PUBLIC_DEMO_MODE=1`.
+- Pro can't be bought in the demo (RevenueCat isn't involved), and data export isn't available.
 
 Native modules (Apple sign-in, notifications, RevenueCat) need a development build; Expo Go can't load them all:
 

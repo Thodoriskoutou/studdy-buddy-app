@@ -109,7 +109,13 @@ export default function Settings() {
           <Row
             icon="user"
             title={provider ? `Signed in with ${PROVIDER_NAMES[provider] ?? provider}` : 'Signed in'}
-            detail="Your sign-in is handled by Apple or Google. We never see your password."
+            detail={
+              provider === 'demo'
+                ? 'A practice account with made-up people. Nothing leaves this phone. Deleting it starts the demo over.'
+                : provider === 'email'
+                  ? 'Your password is kept by our sign-in provider, never in the app.'
+                  : 'Your sign-in is handled by Apple or Google. We never see your password.'
+            }
           />
           <Row
             icon="bell"
